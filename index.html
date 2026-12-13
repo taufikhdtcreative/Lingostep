@@ -3774,5 +3774,90 @@
             initAccount();
         });
     </script>
+    <script>
+// ===== Tambahan: username + lihat password =====
+let myUsername = '';
+const renderAsli = renderAccount;
+const submitAsli = submitAccount;
+const ATURAN = /^[a-z0-9_.]{3,20}$/;
+
+async function simpanUsername(nama) {
+    const { error } = await db.from('lingostep_profiles').upsert({ user_id: currentUser.id, username: nama });
+    if (error) throw new Error(error.code === '23505' ? 'Username sudah dipakai.' : error.message);
+    myUsername = nama;
+}
+
+renderAccount = function () {
+    renderAsli();
+    const panel = document.getElementById('account-panel');
+    const kolom = '<label class="block text-sm font-bold">Username<input name="username" required maxlength="20" autocapitalize="none" class="field mt-1"></label>';
+
+    const nama = panel.querySelector('[name="name"]');
+    if (nama) nama.parentElement.insertAdjacentHTML('afterend', kolom);
+
+    const pw = panel.querySelector('[name="password"]');
+    if (pw) {
+        pw.parentElement.insertAdjacentHTML('afterend', '<button type="button" class="text-sm font-bold underline cursor-pointer">Lihat password</button>');
+        const tombol = pw.parentElement.nextElementSibling;
+        tombol.onclick = () => {
+            const tampil = pw.type === 'password';
+            pw.type = tampil ? 'text' : 'password';
+            tombol.textContent = tampil ? 'Sembunyikan password' : 'Lihat password';
+        };
+    }
+
+    if (currentUser && accountMode !== 'newpass') {
+        const judul = panel.querySelector('h3');
+        if (myUsername) {
+            judul.insertAdjacentHTML('afterend', '<p class="text-sm font-bold">@' + escapeHtml(myUsername) + '</p>');
+        } else {
+            judul.insertAdjacentHTML('afterend', '<form class="my-3 space-y-2">' + kolom + '<p role="alert" class="text-sm font-bold text-rose-700"></p><button class="btn3d w-full bg-lime2 py-2">Simpan username</button></form>');
+            const form = judul.nextElementSibling;
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                const u = form.elements.username.value.trim().toLowerCase();
+                try {
+                    if (!ATURAN.test(u)) throw new Error('3–20 karakter: huruf, angka, titik, _');
+                    await simpanUsername(u);
+                    renderAccount();
+                } catch (err) { form.querySelector('[role="alert"]').textContent = err.message; }
+            };
+        }
+    }
+};
+
+submitAccount = async function (event) {
+    if (accountMode !== 'register') return submitAsli(event);
+    event.preventDefault();
+    const f = event.target.elements;
+    const msg = document.getElementById('account-msg');
+    const u = f.username.value.trim().toLowerCase();
+    if (!ATURAN.test(u)) { msg.textContent = 'Username 3–20 karakter: huruf, angka, titik, _'; return; }
+    msg.textContent = 'Sebentar…';
+
+    const cek = await db.rpc('lingostep_username_taken', { name: u });
+    if (cek.error) { msg.textContent = 'Jalankan dulu kode SQL username di Supabase.'; return; }
+    if (cek.data) { msg.textContent = 'Username sudah dipakai.'; return; }
+
+    const res = await db.auth.signUp({
+        email: f.email.value.trim(),
+        password: f.password.value,
+        options: { data: { display_name: f.name.value.trim(), username: u }, emailRedirectTo: location.origin + location.pathname }
+    });
+    if (res.error) { msg.textContent = 'Gagal: ' + res.error.message; return; }
+    if (!res.data.session) { msg.textContent = 'Cek email kamu untuk konfirmasi, lalu masuk.'; return; }
+    closeAccount();
+    showToast('Akun jadi. Gas latihan!', 'success');
+};
+
+// Ambil username setiap kali login
+if (db) db.auth.onAuthStateChange((event, session) => setTimeout(async () => {
+    myUsername = '';
+    if (!session) return;
+    const { data } = await db.from('lingostep_profiles').select('username').eq('user_id', session.user.id).maybeSingle();
+    if (data) myUsername = data.username;
+    else if (session.user.user_metadata.username) await simpanUsername(session.user.user_metadata.username).catch(() => {});
+}, 0));
+</script>
 </body>
 </html>
