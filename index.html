@@ -3946,5 +3946,192 @@ renderApp = function () {
     lucide.createIcons();
 };
 </script>
+    <script>
+// ===== Tambahan: Game Chat, Kuis Vocab Kilat, Ungkapan Gaul =====
+const berandaSebelumnya = renderRoadmapView;
+const acak = (a) => [...a].sort(() => Math.random() - 0.5);
+
+// --- Kuis vocab kilat ---
+let kuis = null;
+function soalBaru() {
+    const kata = getAllUnlockedVocab();
+    const benar = kata[Math.floor(Math.random() * kata.length)];
+    const salah = acak(kata.filter(k => k.idMean !== benar.idMean)).slice(0, 2);
+    kuis = { kata: benar.en, benar: benar.idMean, pilihan: acak([benar, ...salah]).map(k => k.idMean), dipilih: null };
+}
+function jawabKuis(i) {
+    if (kuis.dipilih !== null) return;
+    kuis.dipilih = i;
+    const tepat = kuis.pilihan[i] === kuis.benar;
+    playTone(tepat ? 'success' : 'error');
+    if (tepat) {
+        const h = appState.kuisHarian?.date === todayStr() ? appState.kuisHarian : { date: todayStr(), n: 0 };
+        if (h.n < 5) { h.n++; appState.xp += 3; }
+        appState.kuisHarian = h;
+        saveState();
+    }
+    renderApp();
+}
+function lanjutKuis() { soalBaru(); renderApp(); }
+
+// --- Ungkapan gaul ---
+const GAUL = [
+    ['no cap', 'serius, nggak bohong', 'That movie was so good, no cap.'],
+    ['spill the tea', 'ceritain gosipnya dong', 'Come on, spill the tea!'],
+    ["I'm down", 'aku mau / ikut', "Pizza tonight? I'm down."],
+    ['my bad', 'salahku, maaf ya', 'My bad, I forgot to reply.'],
+    ['lowkey', 'agak / diam-diam', "I'm lowkey nervous about the test."],
+    ['hang out', 'nongkrong', "Let's hang out this weekend."],
+    ['for real', 'beneran', 'You passed? For real?'],
+    ['chill', 'santai', "Chill, we still have time."],
+    ['vibe', 'suasana / rasa', 'This cafe has a nice vibe.'],
+    ['hit me up', 'kabari aku', 'Hit me up when you get home.']
+];
+
+// --- Game chat ---
+// Setiap langkah: [pesan teman, [balasan benar, salah, salah], penjelasan]
+const CHAT = [
+    { id: 'kenalan', nama: 'Alex', ikon: '🧢', judul: 'Kenalan sama teman baru', langkah: [
+        ["Hey! I'm Alex. Nice to meet you 👋", ["Nice to meet you too!", "Yes, I am meet.", "Me nice also."], '"Nice to meet you too" adalah balasan standar saat kenalan.'],
+        ["So, what do you do?", ["I'm a college student.", "I do fine, thanks.", "I am do study."], '"What do you do?" menanyakan pekerjaan atau kesibukan.'],
+        ["Cool! What do you usually do on weekends?", ["I usually hang out with my friends.", "I usually hanging with friend.", "Weekend is usually me."], 'Setelah "usually" pakai kata kerja bentuk dasar.'] ] },
+    { id: 'nongkrong', nama: 'Mia', ikon: '🎧', judul: 'Diajak nongkrong', langkah: [
+        ["Hiii, are you free tonight?", ["Yeah, I'm free. What's up?", "Yes, I free.", "No, I am pay."], '"Free" di sini artinya luang. Jangan lupa "am".'],
+        ["Wanna grab some coffee? ☕", ["Sure, I'm down!", "Sure, I'm under!", "I want grab too much."], '"I\'m down" artinya aku mau / ikut.'],
+        ["Great! What time works for you?", ["How about seven?", "My time is working.", "I work at time."], '"How about...?" dipakai untuk mengusulkan.'] ] },
+    { id: 'telat', nama: 'Sam', ikon: '🛹', judul: 'Minta maaf karena telat', langkah: [
+        ["Dude, where are you? I've been waiting 😩", ["My bad! I'm on my way.", "My wrong! I in the road.", "I am late yesterday now."], '"My bad" = salahku. "On my way" = lagi di jalan.'],
+        ["How long will you be?", ["About ten minutes.", "I am long ten minutes.", "Ten minutes ago."], '"How long will you be?" = masih berapa lama?'],
+        ["Ok. Can you buy me a drink on the way?", ["Sure, what would you like?", "Sure, what do you liking?", "Yes, I drink you."], '"What would you like?" cara sopan bertanya mau apa.'] ] }
+];
+
+let room = null;
+function bukaDaftarChat() {
+    room = null;
+    let layar = document.getElementById('layar-chat');
+    if (!layar) {
+        layar = document.createElement('div');
+        layar.id = 'layar-chat';
+        document.body.appendChild(layar);
+        document.body.style.overflow = 'hidden';
+    }
+    layar.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:rgba(28,16,56,.6)';
+    layar.innerHTML = `<div class="w-full max-w-md h-full flex flex-col bg-white">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#0F766E">
+            <button onclick="tutupChat()" class="text-2xl px-2 cursor-pointer" aria-label="Tutup">←</button>
+            <b class="text-lg">Chat Inggris</b>
+        </div>
+        <div class="overflow-y-auto">${CHAT.map((c, i) => `
+            <button onclick="mulaiChat(${i})" class="w-full flex items-center gap-3 p-4 border-b border-slate-200 text-left cursor-pointer hover:bg-slate-50">
+                <span class="w-12 h-12 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-2xl">${c.ikon}</span>
+                <span class="flex-1"><b class="block">${c.nama}</b><span class="text-sm text-slate-500">${c.judul}</span></span>
+                <span class="text-xs font-bold">${appState.chatSelesai?.[c.id] === todayStr() ? '✅' : '+15 XP'}</span>
+            </button>`).join('')}
+        </div></div>`;
+}
+function tutupChat() {
+    room = null;
+    document.getElementById('layar-chat')?.remove();
+    document.body.style.overflow = '';
+    renderApp();
+}
+function mulaiChat(i) {
+    room = { c: CHAT[i], n: 0, pesan: [], opsi: [], ketik: false, salah: 0 };
+    temanBalas();
+}
+function temanBalas() {
+    const r = room;
+    r.ketik = true; r.opsi = []; gambarRoom();
+    setTimeout(() => {
+        if (room !== r) return; // sudah ditutup atau pindah chat
+        r.ketik = false;
+        const langkah = r.c.langkah[r.n];
+        if (langkah) {
+            r.pesan.push({ teks: langkah[0] });
+            r.opsi = acak(langkah[1]);
+        } else {
+            r.pesan.push({ teks: "Great chatting with you! See ya 👋" });
+            selesaiChat();
+        }
+        gambarRoom();
+    }, 900);
+}
+function kirimBalasan(i) {
+    const langkah = room.c.langkah[room.n];
+    if (room.opsi[i] !== langkah[1][0]) {
+        room.salah++;
+        playTone('error');
+        room.tip = 'Kurang pas. ' + langkah[2];
+        gambarRoom();
+        return;
+    }
+    playTone('success');
+    room.pesan.push({ teks: room.opsi[i], saya: true });
+    room.tip = '✅ ' + langkah[2];
+    room.n++;
+    temanBalas();
+}
+function selesaiChat() {
+    room.selesai = true;
+    appState.chatSelesai = appState.chatSelesai || {};
+    if (appState.chatSelesai[room.c.id] !== todayStr()) {
+        appState.chatSelesai[room.c.id] = todayStr();
+        appState.xp += 15;
+        appState.pillarScores.writing += 10;
+        saveState();
+    }
+    confetti();
+}
+function gambarRoom() {
+    const layar = document.getElementById('layar-chat');
+    layar.innerHTML = `<div class="w-full max-w-md h-full flex flex-col" style="background:#ECE5DD">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#0F766E">
+            <button onclick="bukaDaftarChat()" class="text-2xl px-2 cursor-pointer" aria-label="Kembali">←</button>
+            <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl">${room.c.ikon}</span>
+            <span class="leading-tight"><b class="block">${room.c.nama}</b><span class="text-xs">${room.ketik ? 'typing…' : 'online'}</span></span>
+        </div>
+        <div id="isi-chat" class="flex-1 overflow-y-auto p-3 space-y-2" aria-live="polite">
+            ${room.pesan.map(p => `<div class="flex ${p.saya ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3 py-2 rounded-xl shadow-sm font-medium" style="background:${p.saya ? '#D9FDD3' : '#fff'}">${p.teks}${p.saya ? ' <span class="text-xs" style="color:#0284C7">✓✓</span>' : ''}</div></div>`).join('')}
+            ${room.ketik ? '<div class="inline-block px-3 py-2 rounded-xl bg-white font-bold">•••</div>' : ''}
+        </div>
+        <div class="p-3 bg-white border-t border-slate-200 space-y-2">
+            ${room.tip ? `<p class="text-xs font-bold text-slate-600">${room.tip}</p>` : ''}
+            ${room.opsi.map((o, i) => `<button onclick="kirimBalasan(${i})" class="w-full text-left px-4 py-2.5 rounded-full border-2 border-ink font-bold cursor-pointer hover:bg-slate-50">${o}</button>`).join('')}
+            ${room.selesai ? `<p class="font-bold text-center">Chat selesai 🎉 Salah pilih: ${room.salah} kali</p><button onclick="bukaDaftarChat()" class="btn3d w-full bg-lime2 py-2.5">Pilih chat lain</button>` : ''}
+        </div></div>`;
+    const isi = document.getElementById('isi-chat');
+    isi.scrollTop = isi.scrollHeight;
+}
+
+// --- Pasang di Beranda ---
+renderRoadmapView = () => {
+    if (!kuis) soalBaru();
+    const gaul = GAUL[Math.floor((Date.now() + 7 * 3600000) / 86400000) % GAUL.length];
+    const sudah = kuis.dipilih !== null;
+    return berandaSebelumnya() + `
+        <div class="grid lg:grid-cols-3 gap-6 mt-2 items-start">
+            <section class="sticker p-5 !bg-lime2">
+                <h3 class="text-xl font-extrabold">💬 Game chat</h3>
+                <p class="font-semibold text-sm mt-1 mb-4">Balas chat teman pakai bahasa Inggris.</p>
+                <button onclick="bukaDaftarChat()" class="btn3d w-full bg-white py-3">Buka chat</button>
+            </section>
+            <section class="sticker p-5">
+                <h3 class="text-xl font-extrabold">⚡ Kuis vocab kilat</h3>
+                <p class="text-sm mt-1">Apa arti <b>"${kuis.kata}"</b>?</p>
+                <div class="space-y-2 mt-3">
+                    ${kuis.pilihan.map((p, i) => `<button onclick="jawabKuis(${i})" class="w-full text-left px-3 py-2 rounded-2xl border-2 border-ink text-sm font-bold cursor-pointer ${sudah && p === kuis.benar ? 'bg-lime2' : sudah && i === kuis.dipilih ? 'bg-gum' : 'bg-white'}">${p}</button>`).join('')}
+                </div>
+                ${sudah ? '<button onclick="lanjutKuis()" class="mt-3 font-extrabold underline cursor-pointer">Soal berikutnya</button>' : ''}
+            </section>
+            <section class="sticker p-5 !bg-gum">
+                <h3 class="text-xl font-extrabold">🔥 Ungkapan gaul hari ini</h3>
+                <p class="font-display font-extrabold text-3xl mt-3">${gaul[0]}</p>
+                <p class="font-bold">${gaul[1]}</p>
+                <p class="text-sm mt-2 italic">"${gaul[2]}"</p>
+                <button onclick="speakText(&quot;${gaul[2]}&quot;)" class="btn3d w-full bg-white py-2.5 mt-4">🔊 Dengarkan</button>
+            </section>
+        </div>`;
+};
+</script>
 </body>
 </html>
