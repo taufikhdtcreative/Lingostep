@@ -4133,5 +4133,314 @@ renderRoadmapView = () => {
         </div>`;
 };
 </script>
+    <script>
+// ===== Tambahan: Chat ketik sendiri + Kuis 50 kata per hari =====
+
+// --- Bank kata (inggris=arti) ---
+const BANK = `
+achieve=mencapai;advice=nasihat;afford=mampu membeli;agree=setuju;allow=mengizinkan;almost=hampir;already=sudah;although=meskipun;amazing=menakjubkan;angry=marah;annoying=menyebalkan;answer=jawaban;apologize=minta maaf;appointment=janji temu;arrive=tiba;ask=bertanya;asleep=tertidur;attend=menghadiri;available=tersedia;avoid=menghindari;awake=terjaga;awful=buruk sekali;
+bake=memanggang;balance=keseimbangan;behave=bersikap;believe=percaya;belong=milik;beneath=di bawah;between=di antara;bill=tagihan;bitter=pahit;blame=menyalahkan;blanket=selimut;boil=merebus;book=memesan;boring=membosankan;borrow=meminjam;bother=mengganggu;brave=berani;break=istirahat;breathe=bernapas;bright=terang;bring=membawa;broke=tidak punya uang;brush=menyikat;busy=sibuk;buy=membeli;
+calm=tenang;cancel=membatalkan;careful=hati-hati;carry=menggendong;catch=menangkap;celebrate=merayakan;cheap=murah;cheat=curang;cheerful=ceria;choose=memilih;chore=pekerjaan rumah;clever=cerdik;climb=memanjat;closet=lemari pakaian;clumsy=ceroboh;collect=mengumpulkan;comfortable=nyaman;common=umum;compare=membandingkan;complain=mengeluh;confident=percaya diri;confused=bingung;consider=mempertimbangkan;continue=melanjutkan;convince=meyakinkan;cough=batuk;count=menghitung;cozy=hangat dan nyaman;crowded=ramai;curious=penasaran;
+damage=kerusakan;dare=berani mencoba;deadline=tenggat waktu;decide=memutuskan;decrease=menurun;delay=menunda;delicious=lezat;deliver=mengantar;deny=menyangkal;depend=bergantung;describe=menggambarkan;deserve=pantas mendapat;destroy=menghancurkan;develop=mengembangkan;dirty=kotor;disappear=menghilang;disappointed=kecewa;discount=potongan harga;discover=menemukan;dislike=tidak suka;doubt=ragu;draw=menggambar;dream=mimpi;drop=menjatuhkan;dull=kusam;
+eager=sangat ingin;earn=menghasilkan uang;easy=mudah;effort=usaha;either=salah satu;embarrassed=malu;empty=kosong;encourage=menyemangati;enemy=musuh;enjoy=menikmati;enough=cukup;entire=seluruh;envelope=amplop;environment=lingkungan;equal=setara;errand=urusan kecil;escape=melarikan diri;especially=terutama;eventually=akhirnya;exact=tepat;exchange=menukar;excited=bersemangat;exhausted=sangat lelah;expect=mengharapkan;expensive=mahal;explain=menjelaskan;
+fail=gagal;fair=adil;fake=palsu;familiar=akrab;famous=terkenal;fault=kesalahan;favor=bantuan;fear=rasa takut;fee=biaya;feed=memberi makan;fetch=mengambilkan;fill=mengisi;find=menemukan barang;finish=menyelesaikan;fit=pas ukurannya;fix=memperbaiki;flat=datar;flight=penerbangan;fold=melipat;follow=mengikuti;forbid=melarang;forecast=prakiraan;forget=melupakan;forgive=memaafkan;fragile=mudah pecah;freeze=membeku;fresh=segar;frightened=ketakutan;fry=menggoreng;funny=lucu;
+gather=berkumpul;generous=dermawan;gentle=lembut;genuine=asli;get along=akur;gift=hadiah;give up=menyerah;glad=senang;glance=melirik;goal=tujuan;gossip=gosip;grab=menyambar;grateful=bersyukur;greedy=serakah;greet=menyapa;grocery=belanjaan dapur;grow=tumbuh;guess=menebak;guest=tamu;guilty=merasa bersalah;
+habit=kebiasaan;handle=menangani;hang=menggantung;happen=terjadi;harmful=berbahaya;hate=membenci;heal=sembuh;healthy=sehat;heavy=berat;height=tinggi badan;helpful=suka menolong;hesitate=ragu-ragu bertindak;hide=bersembunyi;hire=mempekerjakan;hobby=kegemaran;hold=memegang;honest=jujur;hope=berharap;huge=sangat besar;humble=rendah hati;hungry=lapar;hurry=terburu-buru;hurt=menyakiti;
+ignore=mengabaikan;illness=penyakit;imagine=membayangkan;immediately=segera;improve=meningkatkan;include=termasuk;income=pendapatan;increase=bertambah;independent=mandiri;injury=cedera;instead=sebagai gantinya;insult=menghina;intend=berniat;interrupt=menyela;introduce=memperkenalkan;invite=mengundang;island=pulau;issue=masalah;itchy=gatal;
+jealous=iri;job=pekerjaan;join=bergabung;joke=lelucon;journey=perjalanan jauh;joy=kegembiraan;judge=menilai;juggle=mengurus banyak hal;jump=melompat;just=baru saja;
+keen=antusias;keep=menyimpan;kettle=ceret;key=kunci;kick=menendang;kind=baik hati;kneel=berlutut;knock=mengetuk;knot=simpul;know=mengetahui;
+lack=kekurangan;ladder=tangga lipat;late=terlambat;laugh=tertawa;laundry=cucian;lazy=malas;lead=memimpin;leak=bocor;lean=bersandar;leave=meninggalkan;lend=meminjamkan;lie=berbohong;lift=mengangkat;likely=kemungkinan besar;limit=batas;list=daftar;load=muatan;loan=pinjaman;lock=mengunci;lonely=kesepian;loose=longgar;lose=kehilangan;loud=keras suaranya;lucky=beruntung;luggage=koper bawaan;
+mad=sangat marah;maintain=merawat;major=utama;manage=mengelola;manner=sopan santun;match=cocok;mean=bermaksud;meal=santapan;measure=mengukur;meet=bertemu;melt=meleleh;mend=menambal;mention=menyebutkan;mess=berantakan;mild=ringan;mind=keberatan;miss=merindukan;mistake=kekeliruan;mix=mencampur;modest=sederhana;mood=suasana hati;move=pindah;
+narrow=sempit;nasty=menjijikkan;nearby=dekat sini;neat=rapi;necessary=perlu;need=membutuhkan;neighbor=tetangga;neither=tidak keduanya;nervous=gugup;nod=mengangguk;noisy=berisik;notice=menyadari;nowadays=zaman sekarang;numb=mati rasa;
+obey=mematuhi;obvious=jelas sekali;occur=berlangsung;offer=menawarkan;often=sering;omit=menghilangkan bagian;opinion=pendapat;opportunity=kesempatan;order=memesan makanan;ordinary=biasa saja;otherwise=kalau tidak;outfit=setelan pakaian;overcome=mengatasi;owe=berutang;own=memiliki;
+pack=berkemas;pain=rasa sakit;pale=pucat;particular=tertentu;patient=sabar;pause=jeda;peaceful=damai;peel=mengupas;perform=tampil;perhaps=mungkin;permit=surat izin;persuade=membujuk;pick up=menjemput;pile=tumpukan;pity=kasihan;plain=polos;pleasant=menyenangkan;plenty=banyak sekali;polite=sopan;postpone=menangguhkan;pour=menuang;praise=memuji;pray=berdoa;prefer=lebih suka;prepare=menyiapkan;pretend=berpura-pura;prevent=mencegah;promise=janji;proud=bangga;provide=menyediakan;
+quarrel=bertengkar;queue=antrean;quick=cepat;quiet=sunyi;quit=berhenti bekerja;quite=cukup lumayan;
+raise=menaikkan;rare=langka;rarely=jarang;reach=meraih;ready=siap;realize=menyadari kenyataan;reason=alasan;receipt=struk;receive=menerima;recommend=menyarankan;recover=pulih;reduce=mengurangi;refund=pengembalian uang;refuse=menolak;regret=menyesal;relax=bersantai;rely=mengandalkan;remain=tetap tinggal;remember=mengingat;remind=mengingatkan;remove=menyingkirkan;rent=menyewa;repair=reparasi;repeat=mengulang;reply=membalas;require=mewajibkan;rescue=menyelamatkan;respect=menghormati;rude=kasar;rush=bergegas;
+sad=sedih;safe=aman;salty=asin;satisfied=puas;save=menabung;scared=takut;schedule=jadwal;scold=memarahi;search=mencari;seem=tampaknya;seldom=jarang sekali;selfish=egois;send=mengirim;sensitive=peka;serious=serius;share=berbagi;sharp=tajam;shout=berteriak;shy=pemalu;sick=sakit;silly=konyol;skill=keterampilan;skip=melewatkan;sleepy=mengantuk;slice=irisan;slippery=licin;smell=mencium bau;smooth=halus;sour=asam;spend=menghabiskan;spill=menumpahkan;spoil=memanjakan;stare=menatap;stay=menginap;steal=mencuri;still=masih;strange=aneh;strict=tegas;struggle=berjuang;stubborn=keras kepala;succeed=berhasil;suddenly=tiba-tiba;suggest=mengusulkan;suit=serasi dipakai;support=mendukung;suppose=mengira;surprise=kejutan;surround=mengelilingi;survive=bertahan hidup;suspect=mencurigai;sweat=keringat;sweep=menyapu;
+tale=dongeng;tame=jinak;taste=rasa makanan;tasty=gurih enak;tear=air mata;tease=menggoda;tidy=merapikan;tight=ketat;tiny=sangat kecil;tired=lelah;together=bersama;tough=alot;trade=perdagangan;treat=mentraktir;trick=tipuan;trip=tamasya;trouble=kesulitan;trust=memercayai;try=mencoba;turn down=menolak tawaran;twice=dua kali;
+ugly=jelek;unable=tidak mampu;uncle=paman;understand=memahami;unique=unik;unless=kecuali jika;until=sampai;upset=kesal;urgent=mendesak;useful=berguna;usual=lazim;
+vacant=tidak berpenghuni;vague=samar-samar;valid=masih berlaku;value=nilai;various=beragam;vast=sangat luas;vegetable=sayuran;view=pemandangan;visit=berkunjung;voice=suara orang;volunteer=relawan;vow=sumpah;
+wage=upah;wait=menunggu;wake up=bangun tidur;wallet=dompet;wander=berkelana;warm=hangat;warn=memperingatkan;waste=membuang percuma;weak=lemah;wealthy=kaya raya;wear=memakai;weather=cuaca;weigh=menimbang;weird=ganjil;welcome=menyambut;wet=basah;whisper=berbisik;whole=utuh;wide=lebar;willing=bersedia;wipe=mengelap;wise=bijaksana;wish=menginginkan;wonder=bertanya-tanya;worry=khawatir;worth=sepadan;wrap=membungkus;wrist=pergelangan tangan;
+yard=halaman rumah;yawn=menguap;yearly=tahunan;yell=membentak;yet=belum;yield=hasil panen;young=muda;youth=masa muda;
+zeal=semangat tinggi;zero=nol;zip=menutup ritsleting;zone=kawasan
+`.split(';').map(s => s.trim().split('=')).filter(k => k.length === 2);
+
+// --- Kuis: 50 kata per hari ---
+const JATAH = 50;
+const urutanBank = (() => {
+    let benih = 7;
+    const rnd = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
+    const a = BANK.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+})();
+function progresKuis() {
+    if (appState.kuis50?.date !== todayStr()) appState.kuis50 = { date: todayStr(), n: 0, benar: 0 };
+    return appState.kuis50;
+}
+function kataKe(n) {
+    const hari = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    return BANK[urutanBank[(hari * JATAH + n) % BANK.length]];
+}
+let soal = null;
+function siapkanSoal() {
+    const p = progresKuis();
+    if (p.n >= JATAH) { soal = null; return; }
+    const [en, arti] = kataKe(p.n);
+    const salah = acak(BANK.filter(k => k[1] !== arti)).slice(0, 3).map(k => k[1]);
+    soal = { tanggal: p.date, en, arti, pilihan: acak([arti, ...salah]), dipilih: null };
+}
+function jawabSoal(i) {
+    if (!soal || soal.dipilih !== null) return;
+    const p = progresKuis();
+    if (soal.tanggal !== p.date) { siapkanSoal(); renderApp(); return; }
+    soal.dipilih = i;
+    p.n++;
+    const tepat = soal.pilihan[i] === soal.arti;
+    playTone(tepat ? 'success' : 'error');
+    if (tepat) { p.benar++; appState.xp += 1; }
+    saveState();
+    renderApp();
+}
+function soalLanjut() { siapkanSoal(); renderApp(); }
+
+// --- Chat: [pesan teman, petunjuk, contoh jawaban, pola yang diterima] ---
+const OBROLAN = [
+ { id: 'c-kenalan', nama: 'Alex', ikon: '🧢', judul: 'Kenalan di kampus', tutup: "Awesome. See you in class tomorrow! 👋", langkah: [
+  ["Hey! I don't think we've met. I'm Alex 👋", 'Sebutkan namamu dan bilang senang kenalan.', "Hi Alex, I'm Dina. Nice to meet you!", /nice to meet you|my name is \w+|^i am (?!agree|from|go|going|is|am|very|a |an |the )\w+$/],
+  ["Nice to meet you too! Where are you from?", 'Bilang asalmu.', "I'm from Jakarta.", /^(i am|i come) from \w+/],
+  ["Oh cool! I've heard the food there is amazing. What's your favorite?", 'Sebutkan makanan favoritmu.', "My favorite food is fried rice.", /^(my favou?rite( food)? is|i (really )?(love|like)|it is) \w+/],
+  ["Now I'm hungry 😂 So what do you study?", 'Sebutkan jurusanmu.', "I study computer science.", /^(i study|i am studying|my major is|i major in) \w+/],
+  ["Nice! Do you enjoy it?", 'Jawab ya/tidak dengan kalimat.', "Yes, I really enjoy it.", /^(i (really )?(do|enjoy|love|like)|i do not|not really|it is|sometimes)/],
+  ["What do you usually do after class?", 'Cerita kebiasaanmu sepulang kuliah.', "I usually go home and take a nap.", /^(i usually|i often|i sometimes|usually i) (go|hang|play|take|watch|study|read|sleep|eat|work|do|listen)\b/],
+  ["Same here haha. Do you play any sports or games?", 'Bilang olahraga/game yang kamu mainkan.', "I play badminton on weekends.", /^(i (play|like playing|love playing|do not play)|not really|no i do not)/],
+  ["We should play together sometime. Are you free on Saturday?", 'Bilang kamu luang atau tidak.', "Yes, I'm free on Saturday.", /^(i am (free|busy|not)|sorry i (am|have|cannot)|sure|that (sounds|works))/],
+  ["Great, can I get your number?", 'Setuju memberikan nomormu.', "Sure, here it is.", /^(sure|of course|yes|no problem)?.*(here (it is|you go)|it is|my number is)|^(sure|of course|no problem)/]
+ ] },
+ { id: 'c-kopi', nama: 'Mia', ikon: '🎧', judul: 'Nongkrong di kafe', tutup: "Today was fun. Text me when you get home! 💛", langkah: [
+  ["Hiii! Are you free this afternoon?", 'Bilang kamu luang, tanya ada apa.', "Yes, I'm free. What's up?", /^(i am (free|not busy)|yes i am|sure what is up|what is up)/],
+  ["There's a new café near the station. Wanna check it out?", 'Terima ajakannya.', "Sure, I'd love to!", /(i would love to|i am down|sounds (good|great|fun)|let us (go|do it)|why not|count me in)/],
+  ["Yay! What time works for you?", 'Usulkan jam.', "How about four o'clock?", /^(how about|what about|let us (meet )?(at)?|i can (meet|come|go) at|at) ?\w+/],
+  ["Perfect. How are you getting there?", 'Bilang kamu naik apa.', "I'll take the bus.", /^(i will (take|ride|walk|go by)|i am (going to )?(take|taking|walk|walking|riding)|by \w+|i (take|ride))/],
+  ["Ok I'm here! What do you want to drink? 🧋", 'Pesan minuman dengan sopan.', "I'd like an iced latte, please.", /^(i would like|can i (have|get)|could i (have|get)|i will (have|get|take)) .+/],
+  ["Good choice. Hot or iced? Any sugar?", 'Jawab pilihanmu.', "Iced with less sugar, please.", /(iced|hot|sugar|sweet).*/],
+  ["How's your week going so far?", 'Cerita minggumu.', "It's been pretty busy.", /^(it (is|has been|was)|pretty |so far|not (too )?bad|my week (is|has been))/],
+  ["Oh no, what happened?", 'Ceritakan kejadiannya pakai past tense.', "I had a lot of homework.", /^(i (had|got|was|did|have had|have been)|there (was|were)|my \w+ (was|had|gave)|nothing)/],
+  ["You deserve a break! Should we order some cake too?", 'Setuju atau tolak dengan sopan.', "Yes, let's share one.", /^(yes|sure|no thank|no i am|let us|good idea|that sounds|why not|i am (full|good))/]
+ ] },
+ { id: 'c-telat', nama: 'Sam', ikon: '🛹', judul: 'Telat datang', tutup: "All good. Let's go, the movie is starting! 🍿", langkah: [
+  ["Dude, where are you? I've been waiting 😩", 'Minta maaf dan bilang lagi di jalan.', "Sorry! I'm on my way.", /(i am on (my|the) way|i am (coming|almost there))/],
+  ["What happened?", 'Jelaskan kenapa telat.', "I woke up late.", /^(i (woke|got|missed|overslept|was|had|forgot|left)|there (was|were)|the (traffic|bus|train) (was|is))/],
+  ["Classic you 😂 How long will you be?", 'Perkirakan waktunya.', "I'll be there in ten minutes.", /(in |about |around )?(\w+|\d+) (minutes?|mins?)$|^i will be there/],
+  ["Ok. Can you buy me a drink on the way?", 'Setuju, tanya mau apa.', "Sure, what would you like?", /(what (would you like|do you want)|which one)/],
+  ["An iced tea, please. Did you bring the tickets?", 'Bilang sudah membawanya.', "Yes, I brought them.", /^(yes i (did|have|brought)|i (brought|have|got) (them|it|the)|of course)/],
+  ["Phew! Which movie did we pick again?", 'Jawab judul atau jenis filmnya.', "We picked the comedy one.", /^(we (picked|chose|are watching)|it is|the \w+)/],
+  ["Have you seen the first one?", 'Jawab pakai present perfect.', "No, I haven't seen it.", /(i have (not |never )?(seen|watched)|i have not|yes i have|no i have)/],
+  ["You'll love it, trust me. Where are you now?", 'Sebutkan posisimu.', "I'm near the bus stop.", /^i am (near|at|in|on|outside|next to|in front of|passing) \w+/]
+ ] },
+ { id: 'c-belanja', nama: 'Kak Shop', ikon: '🛍️', judul: 'Belanja online', tutup: "Your order is confirmed. Thank you for shopping with us! 📦", langkah: [
+  ["Hello! Welcome to our store. How can I help you?", 'Bilang kamu cari sesuatu.', "I'm looking for a black hoodie.", /^(i am looking for|i want to (buy|order)|do you (have|sell)|i need|i would like) .+/],
+  ["Sure! What size do you wear?", 'Sebutkan ukuranmu.', "I wear a medium.", /(small|medium|large|size \w+|\bx?[sml]\b|xl)/],
+  ["We have it in black and navy. Which one do you prefer?", 'Pilih warna.', "I prefer the black one.", /^(i (prefer|would like|want|will take|like)|the )?.*(black|navy)/],
+  ["Great choice. Anything else?", 'Bilang cukup.', "No, that's all. Thank you.", /(that is (all|it)|nothing else|no thank|i am good|just that|yes .+)/],
+  ["The total is 15 dollars. Is that okay?", 'Tanya apakah ada diskon.', "Is there any discount?", /^(is there|do you have|can i (get|have)|could (you|i)).*(discount|cheaper|promo|voucher)/],
+  ["We can give you free shipping today! 🎉", 'Ucapkan terima kasih dan setuju.', "That sounds great, thank you!", /(thank|that (is|sounds)|great|awesome|deal)/],
+  ["How would you like to pay?", 'Sebutkan cara bayar.', "I'll pay by bank transfer.", /(i will pay|can i pay|i (want|would like) to pay|by (bank transfer|card|cash)|cash on delivery)/],
+  ["Could you send me your address, please?", 'Kirim alamatmu.', "Sure, my address is 10 Melati Street.", /(my address is|here is my address|it is \w+|send it to)/],
+  ["Got it. Do you have any questions?", 'Tanya kapan sampai.', "When will it arrive?", /^(when (will|can|does)|how (long|many days)).*(arrive|take|get|come|here|deliver)/]
+ ] },
+ { id: 'c-jalan', nama: 'Liam', ikon: '🎒', judul: 'Bantu turis tanya jalan', tutup: "You're a lifesaver. Have a great day! 🙌", langkah: [
+  ["Excuse me, do you speak English?", 'Jawab sedikit bisa, tawarkan bantuan.', "Yes, a little. Can I help you?", /(a (little|bit)|yes i do|i do|can i help|how can i help)/],
+  ["I'm trying to find the train station. Is it far?", 'Bilang tidak jauh.', "No, it's not far.", /(it is (not (far|too far)|close|near|quite|pretty|about)|not (really|very|too) far)/],
+  ["Great! How do I get there?", 'Beri arahan jalan.', "Go straight and turn left.", /^(you (can|should|need to) )?(go|walk|turn|take|just|follow)\b/],
+  ["Turn left at the bank, right?", 'Koreksi: belok kanan setelah bank.', "No, turn right after the bank.", /turn right/],
+  ["Oh, got it. How long does it take on foot?", 'Sebutkan lama jalan kaki.', "It takes about ten minutes.", /^(it (takes|is)|about|around|only|just).*(minute|hour)/],
+  ["Is there a place to eat nearby?", 'Bilang ada tempat makan di dekat sana.', "Yes, there is a good noodle shop.", /(there (is|are)|you can (eat|try|go)|i (recommend|suggest))/],
+  ["Sounds yummy. Do you live around here?", 'Jawab.', "Yes, I live nearby.", /(i (do )?live|i do not|no i am|i am (just|only|from)|yes i do)/],
+  ["How long have you lived here?", 'Pakai present perfect atau "for".', "I have lived here for five years.", /(i have (lived|been)|^for (\w+) (years?|months?)|since \w+)/]
+ ] },
+ { id: 'c-rencana', nama: 'Zoe', ikon: '🌴', judul: 'Rencana liburan', tutup: "I can't wait! Let's make a group chat ✈️", langkah: [
+  ["Holiday is coming! Do you have any plans?", 'Ceritakan rencanamu (going to).', "I'm going to visit my grandparents.", /^(i am (going to|planning)|i will|i plan to|i want to|not yet|i might)/],
+  ["Aww that's sweet. How long will you stay?", 'Sebutkan lamanya.', "I'll stay for a week.", /(i will (stay|be)|for (a|one|two|three|\w+) (days?|weeks?|months?)|about a)/],
+  ["Have you ever been to Bali?", 'Jawab pakai present perfect.', "No, I've never been there.", /(i have (never |not )?been|i have not|yes i have|no i have)/],
+  ["We should go together! What would you like to do there?", 'Sebutkan yang ingin kamu lakukan.', "I'd like to go to the beach.", /^(i would like to|i want to|i would love to|i wanna|let us) \w+/],
+  ["Same! But I'm a bit broke 😅 Any idea?", 'Beri saran menabung.', "We should save some money first.", /^(we (should|can|could|need to)|let us|why do not|how about|you (should|can))/],
+  ["Good idea. Which month is better for you?", 'Pilih bulan.', "June is better for me.", /(january|february|march|april|may|june|july|august|september|october|november|december)/],
+  ["What if the tickets are expensive?", 'Jawab pakai "we can/will".', "If they are expensive, we can take the bus.", /^(if .+ (we|i) (can|will|could|should)|we (can|will|could|should)|then we)/],
+  ["You're so smart. So, are you in?", 'Bilang kamu ikut.', "Yes, count me in!", /(count me in|i am (in|down)|of course|definitely|absolutely|let us do it)/]
+ ] }
+];
+
+function rapikan(t) {
+    return t.toLowerCase().replace(/[’‘]/g, "'")
+        .replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
+        .replace(/\b(i)'?m\b/g, 'i am').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/'d\b/g, ' would')
+        .replace(/'re\b/g, ' are').replace(/\b(it|that|what|there|here|how|where|he|she)'s\b/g, '$1 is').replace(/\blet's\b/g, 'let us')
+        .replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function cocok(teks, pola) {
+    const utuh = rapikan(teks);
+    // juga cek tanpa sapaan pembuka seperti "oh", "yeah", "sorry"
+    const inti = utuh.replace(/^((oh|hey|hi|hello|well|yeah|yes|yep|ok|okay|sure|no|sorry|haha|wow|alex|mia|sam|liam|zoe) )+/, '');
+    return pola.test(utuh) || pola.test(inti);
+}
+
+// Kesalahan yang sering terjadi: langsung ditolak beserta alasannya
+const SALAH_UMUM = [
+    [/\b(am|is|are) agree\b/, '"agree" sudah kata kerja, jadi cukup "I agree".'],
+    [/\bvery (like|love|enjoy)\b/, 'Pakai "really like", bukan "very like".'],
+    [/\b(i am|you are|we are|they are) (go|like|want|have|come|take|play|study|live|work)\b/, 'Jangan gabung "am/are" dengan kata kerja dasar.'],
+    [/\bi (am|is) (usually|often|always) \w+/, 'Untuk kebiasaan, langsung "I usually ..." tanpa "am".'],
+    [/\b(he|she) (go|like|want|have|do)\b/, 'Untuk he/she, kata kerjanya pakai -s/-es.'],
+    [/\b(did not|does not|do not) (went|came|ate|got|goes|likes)\b/, 'Setelah do/does/did not, pakai kata kerja dasar.'],
+    [/\b(i|you|we|they) (goes|likes|wants|enjoys|plays|studies|lives|takes)\b/, 'Untuk I/you/we/they, kata kerja tidak pakai -s.']
+];
+
+let sesi = null;
+function bukaDaftarChat() {
+    sesi = null;
+    let layar = document.getElementById('layar-chat');
+    if (!layar) {
+        layar = document.createElement('div');
+        layar.id = 'layar-chat';
+        document.body.appendChild(layar);
+        document.body.style.overflow = 'hidden';
+    }
+    layar.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:rgba(28,16,56,.6)';
+    layar.innerHTML = `<div class="w-full max-w-md h-full flex flex-col bg-white">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#0F766E">
+            <button onclick="tutupChat()" class="text-2xl px-2 cursor-pointer" aria-label="Tutup">←</button><b class="text-lg">Chat Inggris</b>
+        </div>
+        <div class="flex-1 overflow-y-auto">${OBROLAN.map((c, i) => `
+            <button onclick="mulaiChat(${i})" class="w-full flex items-center gap-3 p-4 border-b border-slate-200 text-left cursor-pointer hover:bg-slate-50">
+                <span class="w-12 h-12 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-2xl">${c.ikon}</span>
+                <span class="flex-1"><b class="block">${c.nama}</b><span class="text-sm text-slate-500">${c.judul} · ${c.langkah.length} balasan</span></span>
+                <span class="text-xs font-bold">${appState.chatSelesai?.[c.id] === todayStr() ? '✅' : '+30 XP'}</span>
+            </button>`).join('')}
+        </div></div>`;
+}
+function mulaiChat(i) {
+    sesi = { c: OBROLAN[i], n: 0, salah: 0, gagal: 0, tunggu: true };
+    document.getElementById('layar-chat').innerHTML = `<div class="w-full max-w-md h-full flex flex-col" style="background:#ECE5DD">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#0F766E">
+            <button onclick="bukaDaftarChat()" class="text-2xl px-2 cursor-pointer" aria-label="Kembali">←</button>
+            <span class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl">${sesi.c.ikon}</span>
+            <span class="leading-tight flex-1"><b class="block">${sesi.c.nama}</b><span id="status-chat" class="text-xs">online</span></span>
+            <span id="hitung-chat" class="text-xs font-bold"></span>
+        </div>
+        <div id="isi-chat" class="flex-1 overflow-y-auto p-3 space-y-2" aria-live="polite"></div>
+        <div class="p-2 bg-white border-t border-slate-200">
+            <p id="petunjuk-chat" class="text-xs font-bold text-slate-600 px-1"></p>
+            <p id="koreksi-chat" role="alert" class="text-xs font-bold text-rose-700 px-1"></p>
+            <form id="form-chat" onsubmit="kirimKetikan(event)" class="flex gap-2 mt-1">
+                <input id="ketik-chat" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Ketik balasan dalam bahasa Inggris" aria-label="Balasanmu" class="field flex-1 min-w-0">
+                <button class="btn3d px-4 text-white" style="background:#0F766E" aria-label="Kirim">➤</button>
+            </form>
+            <button type="button" onclick="contohJawaban()" class="text-xs font-extrabold underline p-1 cursor-pointer">💡 Lihat contoh jawaban</button>
+        </div></div>`;
+    pesanTeman();
+}
+function gelembung(teks, saya) {
+    const baris = document.createElement('div');
+    baris.className = 'flex ' + (saya ? 'justify-end' : 'justify-start');
+    const isi = document.createElement('div');
+    isi.className = 'max-w-[80%] px-3 py-2 rounded-xl shadow-sm font-medium break-words';
+    isi.style.background = saya ? '#D9FDD3' : '#fff';
+    isi.textContent = saya ? teks + '  ✓✓' : teks;
+    baris.appendChild(isi);
+    const kotak = document.getElementById('isi-chat');
+    kotak.appendChild(baris);
+    kotak.scrollTop = kotak.scrollHeight;
+}
+function pesanTeman() {
+    const s = sesi;
+    s.tunggu = true;
+    document.getElementById('status-chat').textContent = 'typing…';
+    document.getElementById('petunjuk-chat').textContent = '';
+    setTimeout(() => {
+        if (sesi !== s) return;
+        document.getElementById('status-chat').textContent = 'online';
+        const langkah = s.c.langkah[s.n];
+        if (!langkah) return chatBeres();
+        gelembung(langkah[0]);
+        s.tunggu = false;
+        document.getElementById('petunjuk-chat').textContent = '🎯 ' + langkah[1];
+        document.getElementById('hitung-chat').textContent = `${s.n + 1}/${s.c.langkah.length}`;
+    }, 900);
+}
+function kirimKetikan(e) {
+    e.preventDefault();
+    const kolom = document.getElementById('ketik-chat');
+    const teks = kolom.value.trim();
+    if (!sesi || sesi.tunggu || !teks) return;
+    const koreksi = document.getElementById('koreksi-chat');
+    const langkah = sesi.c.langkah[sesi.n];
+    const umum = SALAH_UMUM.find(([pola]) => pola.test(rapikan(teks)));
+    if (umum || !cocok(teks, langkah[3])) {
+        sesi.salah++; sesi.gagal++;
+        playTone('error');
+        koreksi.textContent = '✗ Belum terkirim, kalimatnya belum pas. ' + (umum ? umum[1] : sesi.gagal >= 2 ? `Coba seperti ini: "${langkah[2]}"` : 'Cek lagi susunan katanya.');
+        return;
+    }
+    playTone('success');
+    gelembung(teks, true);
+    kolom.value = ''; koreksi.textContent = '';
+    sesi.n++; sesi.gagal = 0;
+    pesanTeman();
+}
+function contohJawaban() {
+    if (!sesi || sesi.tunggu) return;
+    document.getElementById('koreksi-chat').textContent = `Contoh: "${sesi.c.langkah[sesi.n][2]}" (ketik sendiri ya)`;
+}
+function chatBeres() {
+    gelembung(sesi.c.tutup);
+    appState.chatSelesai = appState.chatSelesai || {};
+    if (appState.chatSelesai[sesi.c.id] !== todayStr()) {
+        appState.chatSelesai[sesi.c.id] = todayStr();
+        appState.xp += 30;
+        appState.pillarScores.writing += 20;
+        saveState();
+    }
+    confetti();
+    document.getElementById('form-chat').parentElement.innerHTML = `<p class="font-bold text-center my-2">Chat selesai 🎉 Salah ketik: ${sesi.salah} kali</p><button onclick="bukaDaftarChat()" class="btn3d w-full bg-lime2 py-2.5">Pilih chat lain</button>`;
+}
+
+// --- Ganti kartu kuis di Beranda ---
+renderRoadmapView = () => {
+    const p = progresKuis();
+    if (!soal || soal.tanggal !== p.date) siapkanSoal();
+    const gaul = GAUL[Math.floor((Date.now() + 7 * 3600000) / 86400000) % GAUL.length];
+    const sudah = soal && soal.dipilih !== null;
+    const isiKuis = soal ? `
+        <p class="text-sm mt-2">Apa arti <b class="text-lg">"${soal.en}"</b>? <button onclick="speakText('${soal.en}')" aria-label="Dengarkan" class="cursor-pointer">🔊</button></p>
+        <div class="space-y-2 mt-3">
+            ${soal.pilihan.map((x, i) => `<button onclick="jawabSoal(${i})" class="w-full text-left px-3 py-2 rounded-2xl border-2 border-ink text-sm font-bold cursor-pointer ${sudah && x === soal.arti ? 'bg-lime2' : sudah && i === soal.dipilih ? 'bg-gum' : 'bg-white'}">${x}</button>`).join('')}
+        </div>
+        ${sudah ? `<button onclick="soalLanjut()" class="mt-3 font-extrabold underline cursor-pointer">${p.n >= JATAH ? 'Lihat hasil' : 'Soal berikutnya'}</button>` : ''}`
+        : `<p class="mt-3 font-extrabold">Jatah ${JATAH} kata hari ini habis 🎉</p><p class="text-sm mt-1">Benar ${p.benar} dari ${JATAH}. Besok ada kata baru.</p>`;
+
+    return berandaSebelumnya() + `
+        <div class="grid lg:grid-cols-3 gap-6 mt-2 items-start">
+            <section class="sticker p-5 !bg-lime2">
+                <h3 class="text-xl font-extrabold">💬 Game chat</h3>
+                <p class="font-semibold text-sm mt-1 mb-4">Ngobrol panjang, ketik balasanmu sendiri.</p>
+                <button onclick="bukaDaftarChat()" class="btn3d w-full bg-white py-3">Buka chat</button>
+            </section>
+            <section class="sticker p-5">
+                <h3 class="text-xl font-extrabold">⚡ Kuis vocab kilat</h3>
+                <div class="flex justify-between text-xs font-extrabold mt-2"><span>${p.n}/${JATAH} hari ini</span><span>${p.benar} benar</span></div>
+                <div class="h-3 mt-1 rounded-full border-2 border-ink bg-slate-100 overflow-hidden"><div class="h-full bg-sky2" style="width:${p.n / JATAH * 100}%"></div></div>
+                ${isiKuis}
+            </section>
+            <section class="sticker p-5 !bg-gum">
+                <h3 class="text-xl font-extrabold">🔥 Ungkapan gaul hari ini</h3>
+                <p class="font-display font-extrabold text-3xl mt-3">${gaul[0]}</p>
+                <p class="font-bold">${gaul[1]}</p>
+                <p class="text-sm mt-2 italic">"${gaul[2]}"</p>
+                <button onclick="speakText(&quot;${gaul[2]}&quot;)" class="btn3d w-full bg-white py-2.5 mt-4">🔊 Dengarkan</button>
+            </section>
+        </div>`;
+};
+</script>
 </body>
 </html>
