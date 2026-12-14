@@ -4538,5 +4538,129 @@ stay tuned|tunggu kabar selanjutnya|More updates tomorrow, stay tuned.
 `.trim().split('\n').map(b => b.split('|')));
 renderApp();
 </script>
+    <script>
+// ===== Tambahan: Game chat per level + cerita + ilustrasi tokoh =====
+
+// Ilustrasi tokoh (digambar langsung dengan SVG)
+function wajah(bg, kulit, baju, belakang, depan) {
+    return `<svg viewBox="0 0 100 100" class="w-full h-full rounded-full" aria-hidden="true">
+        <rect width="100" height="100" fill="${bg}"/>${belakang}
+        <path d="M18 100c2-22 15-31 32-31s30 9 32 31z" fill="${baju}"/>
+        <rect x="43" y="58" width="14" height="16" rx="6" fill="${kulit}"/>
+        <circle cx="28" cy="47" r="5" fill="${kulit}"/><circle cx="72" cy="47" r="5" fill="${kulit}"/>
+        <ellipse cx="50" cy="45" rx="22" ry="24" fill="${kulit}"/>
+        <circle cx="41" cy="46" r="3" fill="#1C1038"/><circle cx="59" cy="46" r="3" fill="#1C1038"/>
+        <path d="M36 39q5-3 10 0M54 39q5-3 10 0" fill="none" stroke="#1C1038" stroke-width="2" stroke-linecap="round"/>
+        <path d="M41 56q9 9 18 0" fill="none" stroke="#1C1038" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="35" cy="53" r="3.5" fill="#FF7A8A" opacity=".45"/><circle cx="65" cy="53" r="3.5" fill="#FF7A8A" opacity=".45"/>
+        ${depan}</svg>`;
+}
+const TOKOH = [
+    // Alex: topi baseball
+    wajah('#BDE7FF', '#F2C29B', '#6D3DF5', '', '<path d="M27 37c0-28 46-28 46 0-14-7-32-7-46 0z" fill="#2563EB"/><path d="M64 33q18-2 21 7-13-1-22 0z" fill="#1D4ED8"/><circle cx="50" cy="16" r="3" fill="#fff"/>'),
+    // Mia: rambut panjang + headphone
+    wajah('#FFD3E6', '#E8B08A', '#14B8A6', '<path d="M22 45c0-44 56-44 56 0l4 38H18z" fill="#3B1F2B"/>', '<path d="M28 39c2-25 42-25 44 0-14-2-24-8-28-13-2 7-8 11-16 13z" fill="#3B1F2B"/><path d="M26 44c0-37 48-37 48 0" fill="none" stroke="#1C1038" stroke-width="4"/><rect x="20" y="40" width="10" height="18" rx="5" fill="#FF5CA8"/><rect x="70" y="40" width="10" height="18" rx="5" fill="#FF5CA8"/>'),
+    // Sam: beanie
+    wajah('#D9F99D', '#C98E66', '#F97316', '', '<path d="M27 38c-1-32 47-32 46 0z" fill="#1C1038"/><rect x="26" y="31" width="48" height="10" rx="4" fill="#4B3F72"/>'),
+    // Kak Shop: berhijab
+    wajah('#FDE68A', '#F0C3A0', '#0F766E', '<path d="M22 50c0-52 56-52 56 0 0 20 8 27 10 38H12c2-11 10-18 10-38z" fill="#0F766E"/>', '<path d="M27 40c3-27 43-27 46 0-12-12-34-12-46 0z" fill="#0F766E"/><path d="M36 71q14 9 28 0l4 9q-18 12-36 0z" fill="#115E59"/>'),
+    // Liam: turis berkacamata
+    wajah('#E4DAFF', '#F5CBA7', '#DC2626', '<rect x="10" y="68" width="18" height="32" rx="7" fill="#365314"/>', '<path d="M28 39c-3-24 20-30 30-23 12-1 17 12 14 23-6-10-10-12-14-11-8 5-20 4-30 11z" fill="#B45309"/><g fill="none" stroke="#1C1038" stroke-width="2.5"><circle cx="41" cy="46" r="8"/><circle cx="59" cy="46" r="8"/><path d="M49 46h2"/></g>'),
+    // Zoe: rambut bob + topi pantai
+    wajah('#BAF2E9', '#D9A07A', '#FBBF24', '<path d="M24 42c0-34 52-34 52 0v24H24z" fill="#7C2D12"/>', '<ellipse cx="50" cy="29" rx="36" ry="8" fill="#FCD34D"/><path d="M32 29c0-25 36-25 36 0z" fill="#FBBF24"/><path d="M33 24h34v5H33z" fill="#FF5CA8"/>')
+];
+TOKOH.forEach((gambar, i) => OBROLAN[i].ikon = gambar);
+
+// Cerita tiap level (bahasa Indonesia)
+const CERITA = [
+    { tema: 'Kehidupan kampus', judul: 'Kursi kosong sebelah bule', latar: 'linear-gradient(160deg,#4F46E5,#1E1B4B)', bio: 'Mahasiswa pertukaran. Laper terus.',
+      isi: ['Senin, 08.05. Ruang 204.', 'Kamu telat, dan satu-satunya kursi kosong ada di sebelah mahasiswa pertukaran yang baru datang minggu ini.', 'Kamu duduk pelan-pelan, pura-pura sibuk buka buku.', 'Dia menoleh. Senyum. Lalu HP-mu bunyi.', '<b>Dia nge-chat duluan. Pakai bahasa Inggris.</b>'] },
+    { tema: 'Nongkrong', judul: 'Ajakan jam rawan ngantuk', latar: 'linear-gradient(160deg,#BE185D,#4A044E)', bio: 'Pemburu kafe baru. Selalu pakai headphone.',
+      isi: ['Rabu, 14.10. Kamar kamu.', 'Tugas baru selesai dan kasur sudah memanggil-manggil.', 'Tiba-tiba ada notifikasi dari Mia, teman kelas yang tahu semua kafe baru di kota.', 'Katanya ada tempat baru dekat stasiun.', '<b>Rebahan, atau latihan ngomong sambil ngopi?</b>'] },
+    { tema: 'Drama waktu', judul: 'Lima menit lagi (bohong)', latar: 'linear-gradient(160deg,#C2410C,#431407)', bio: 'Anak skate. Paling benci nunggu.',
+      isi: ['Sabtu, 18.50. Bioskop mulai jam 19.00.', 'Sam sudah di depan loket sejak setengah jam lalu.', 'Kamu? Baru bangun. Masih pakai kaos tidur.', 'HP bergetar. Lagi. Dan lagi.', '<b>Saatnya minta maaf dengan bahasa Inggris yang meyakinkan.</b>'] },
+    { tema: 'Belanja', judul: 'Hoodie hitam terakhir', latar: 'linear-gradient(160deg,#0F766E,#042F2E)', bio: 'Admin toko. Balasnya secepat kilat.',
+      isi: ['Jumat, 21.30. Gajian baru masuk.', 'Kamu nemu toko online luar negeri yang jual hoodie incaranmu.', 'Masalahnya, adminnya cuma bisa bahasa Inggris.', 'Dan stok warna hitam tinggal sedikit.', '<b>Chat sekarang sebelum keduluan orang!</b>'] },
+    { tema: 'Di jalan', judul: 'Turis nyasar di halte', latar: 'linear-gradient(160deg,#1D4ED8,#172554)', bio: 'Backpacker. Peta offline-nya ngadat.',
+      isi: ['Minggu, 10.15. Halte depan pasar.', 'Seorang turis dengan ransel segede kulkas celingak-celinguk bawa HP.', 'Orang-orang pura-pura nggak lihat. Kamu juga hampir.', 'Terlambat. Kalian sudah kontak mata.', '<b>Dia mengetik sesuatu di aplikasi penerjemah, lalu menunjukkannya ke kamu.</b>'] },
+    { tema: 'Liburan', judul: 'Rencana besar, dompet kecil', latar: 'linear-gradient(160deg,#0369A1,#134E4A)', bio: 'Tukang bikin rencana. Dompetnya tipis.',
+      isi: ['Level terakhir. Libur semester tinggal dua minggu.', 'Zoe sudah bikin daftar tempat liburan sepanjang struk belanja bulanan.', 'Kalian sama-sama semangat.', 'Saldo kalian sama-sama tidak.', '<b>Bujuk, hitung, dan sepakati rencananya, full bahasa Inggris.</b>'] }
+];
+
+const levelLulus = (id) => Boolean(appState.levelLulus?.[id] || appState.chatSelesai?.[id]);
+const levelTerbuka = (i) => i === 0 || levelLulus(OBROLAN[i - 1].id);
+const masukRoom = mulaiChat;       // room chat yang lama
+const chatBeresAsli = chatBeres;
+
+// Daftar level
+bukaDaftarChat = function () {
+    sesi = null;
+    let layar = document.getElementById('layar-chat');
+    if (!layar) {
+        layar = document.createElement('div');
+        layar.id = 'layar-chat';
+        document.body.appendChild(layar);
+        document.body.style.overflow = 'hidden';
+    }
+    layar.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:rgba(28,16,56,.6)';
+    layar.innerHTML = `<div class="w-full max-w-md h-full flex flex-col bg-white">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#0F766E">
+            <button onclick="tutupChat()" class="text-2xl px-2 cursor-pointer" aria-label="Tutup">←</button><b class="text-lg">Pilih level</b>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-3">${OBROLAN.map((c, i) => `
+            <button onclick="mulaiChat(${i})" ${levelTerbuka(i) ? '' : 'disabled'} class="w-full flex items-center gap-3 p-3 rounded-2xl border-2 border-ink text-left ${levelTerbuka(i) ? 'cursor-pointer bg-white' : 'bg-slate-100 opacity-60'}">
+                <span class="w-14 h-14 shrink-0">${c.ikon}</span>
+                <span class="flex-1"><span class="text-xs font-extrabold text-indigo-700">Level ${i + 1}</span><b class="block leading-tight">${CERITA[i].judul}</b><span class="text-xs text-slate-500">${levelTerbuka(i) ? CERITA[i].tema : 'Selesaikan level sebelumnya'}</span></span>
+                <span class="text-xs font-extrabold">${levelLulus(c.id) ? '✅' : levelTerbuka(i) ? '+30 XP' : '🔒'}</span>
+            </button>`).join('')}
+        </div></div>`;
+};
+
+// Halaman cerita sebelum chat
+mulaiChat = function (i) {
+    if (!levelTerbuka(i)) return;
+    sesi = null;
+    const c = OBROLAN[i], s = CERITA[i];
+    document.getElementById('layar-chat').innerHTML = `<div class="w-full max-w-md h-full flex flex-col text-white" style="background:${s.latar}">
+        <div class="flex-1 overflow-y-auto p-5">
+            <button onclick="bukaDaftarChat()" class="text-2xl mb-3 cursor-pointer" aria-label="Kembali">←</button>
+            <div><span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold" style="background:rgba(255,255,255,.18)">Level ${i + 1} · ${s.tema}</span></div>
+            <h2 class="font-display font-extrabold text-4xl leading-tight my-4" style="text-shadow:0 4px 0 rgba(0,0,0,.3)">${s.judul}</h2>
+            <div class="space-y-3 text-lg leading-relaxed">${s.isi.map(p => `<p>${p}</p>`).join('')}</div>
+            <div class="flex items-center gap-3 p-3 mt-5 rounded-2xl" style="background:rgba(0,0,0,.28)">
+                <span class="w-16 h-16 shrink-0">${c.ikon}</span>
+                <span><b class="block">${c.nama}</b><span class="text-sm opacity-80">${s.bio}</span></span>
+            </div>
+        </div>
+        <div class="p-4"><button onclick="masukRoom(${i})" class="btn3d w-full py-4 text-lg text-white" style="background:#0F766E">Buka chat</button></div>
+    </div>`;
+};
+
+// Setelah chat selesai: buka level berikutnya
+chatBeres = function () {
+    const i = OBROLAN.indexOf(sesi.c);
+    appState.levelLulus = { ...appState.levelLulus, [sesi.c.id]: true };
+    saveState();
+    chatBeresAsli();
+    const tombol = [...document.querySelectorAll('#layar-chat button')].pop();
+    tombol.textContent = 'Daftar level';
+    if (OBROLAN[i + 1]) tombol.insertAdjacentHTML('beforebegin', `<button onclick="mulaiChat(${i + 1})" class="btn3d w-full bg-amber-300 py-2.5 mb-3">Lanjut ke Level ${i + 2}</button>`);
+};
+
+// Ikut simpan progres level, chat, dan kuis saat sinkron antar perangkat
+const gabungAsli = mergeState;
+mergeState = function (local, remote) {
+    const hasil = gabungAsli(local, remote);
+    if (!remote || (remote.resetAt || 0) !== (local.resetAt || 0)) return hasil;
+    hasil.levelLulus = { ...remote.levelLulus, ...local.levelLulus };
+    hasil.chatSelesai = { ...remote.chatSelesai };
+    Object.entries(local.chatSelesai || {}).forEach(([id, tgl]) => {
+        if (!(hasil.chatSelesai[id] > tgl)) hasil.chatSelesai[id] = tgl;
+    });
+    const a = local.kuis50, b = remote.kuis50;
+    hasil.kuis50 = !a || (b && (b.date > a.date || (b.date === a.date && b.n > a.n))) ? b : a;
+    return hasil;
+};
+</script>
 </body>
 </html>
