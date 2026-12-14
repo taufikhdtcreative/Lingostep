@@ -3859,5 +3859,92 @@ if (db) db.auth.onAuthStateChange((event, session) => setTimeout(async () => {
     else if (session.user.user_metadata.username) await simpanUsername(session.user.user_metadata.username).catch(() => {});
 }, 0));
 </script>
+    <script>
+// ===== Tambahan: menu Beranda, Peta, Profil =====
+const berandaLengkap = renderRoadmapView;
+const renderAppAsli = renderApp;
+const PEMISAH_PETA = '<div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">';
+
+// Beranda tanpa peta, dan Peta di halaman sendiri
+renderRoadmapView = () => berandaLengkap().split(PEMISAH_PETA)[0];
+const renderPeta = () => PEMISAH_PETA + berandaLengkap().split(PEMISAH_PETA)[1];
+
+renderNav = function () {
+    const nav = document.getElementById('main-tabs');
+    const menu = [['roadmap', 'house', 'Beranda', 'bg-lime2'], ['map', 'map', 'Peta', 'bg-amber-300'], ['profile', 'user', 'Profil', 'bg-sky2']];
+    nav.innerHTML = '<div class="sticker flex justify-around gap-1 p-1.5 md:gap-2">' + menu.map(([tab, ikon, label, warna]) =>
+        `<button onclick="navigateTo('${tab}')" class="flex flex-col md:flex-row items-center gap-0.5 md:gap-2 flex-1 md:flex-none px-3 md:px-6 py-2 rounded-2xl text-xs md:text-sm font-extrabold cursor-pointer border-2 ${currentTab === tab ? warna + ' border-ink' : 'border-transparent text-slate-600'}"><i data-lucide="${ikon}" class="w-5 h-5"></i><span>${label}</span></button>`
+    ).join('') + '</div>';
+    lucide.createIcons();
+};
+
+function analisisLevel() {
+    const lulus = appState.completedUnits.length;
+    const total = getAllUnits().length;
+    const level = [
+        { min: 0, kode: 'Start', nama: 'Baru mulai', bisa: 'Langkah pertama sudah kamu ambil. Lulus Minggu 1 untuk naik ke A1.' },
+        { min: 1, kode: 'A1', nama: 'Pemula', bisa: 'Kamu sudah belajar memperkenalkan diri dan cerita aktivitas harian.' },
+        { min: 4, kode: 'A2', nama: 'Dasar', bisa: 'Materi cerita masa lalu, rencana, dan transaksi harian sudah kamu lewati.' },
+        { min: 8, kode: 'B1', nama: 'Menengah', bisa: 'Kamu sudah berlatih menyampaikan opini, email kerja, dan bercerita.' },
+        { min: total, kode: 'B1+', nama: 'Percaya diri', bisa: 'Semua materi 90 hari sudah kamu taklukkan. Luar biasa!' }
+    ];
+    let i = 0;
+    level.forEach((l, n) => { if (lulus >= l.min) i = n; });
+    const kini = level[i];
+    const depan = level[i + 1];
+
+    const skill = [['listening', 'Mendengarkan'], ['writing', 'Menulis'], ['speaking', 'Berbicara']]
+        .map(([k, n]) => ({ nama: n, poin: appState.pillarScores[k] || 0 }))
+        .sort((a, b) => b.poin - a.poin);
+    const saran = skill[0].poin === 0
+        ? 'Coba satu misi mendengarkan, menulis, dan ngomong supaya kekuatanmu kelihatan.'
+        : skill[0].poin === skill[2].poin
+            ? 'Ketiga kemampuanmu seimbang. Pertahankan!'
+            : `Paling kuat: <b>${skill[0].nama}</b>. Yang perlu ditambah: <b>${skill[2].nama}</b>, coba latih hari ini.`;
+
+    return `
+        <section class="sticker p-5 sm:p-6 mb-6">
+            <h3 class="text-xl font-extrabold">Level Inggrismu: ${kini.kode} · ${kini.nama}</h3>
+            <div class="flex gap-1.5 my-4">
+                ${level.map((l, n) => `<div class="flex-1 text-center text-xs font-extrabold"><div class="h-4 rounded-full border-2 border-ink ${n <= i ? 'bg-lime2' : 'bg-white'}"></div>${l.kode}</div>`).join('')}
+            </div>
+            <p class="font-bold">${kini.bisa}</p>
+            <p class="text-sm mt-2">${saran}</p>
+            <p class="text-sm mt-2 font-extrabold text-indigo-700">${depan ? `${depan.min - lulus} minggu lagi menuju ${depan.kode}. Kamu pasti bisa! 🚀` : 'Sekarang rajin ulangi supaya nggak lupa. 👑'}</p>
+            <p class="text-xs text-slate-500 mt-3">Perkiraan dari materi yang sudah lulus (${lulus}/${total} minggu), bukan hasil tes resmi.</p>
+        </section>`;
+}
+
+function renderProfil() {
+    const nama = currentUser ? displayName() : 'Tamu';
+    const uname = typeof myUsername !== 'undefined' && myUsername ? '@' + myUsername : '';
+    return `
+        <section class="sticker p-5 sm:p-6 mb-6 !bg-grape text-white">
+            <div class="flex items-center gap-4">
+                <div class="w-20 h-20 shrink-0 rounded-full bg-lime2 text-ink border-[3px] border-ink flex items-center justify-center font-display font-extrabold text-4xl">${escapeHtml(nama.charAt(0).toUpperCase())}</div>
+                <div class="min-w-0">
+                    <h2 class="text-2xl font-extrabold break-words">${escapeHtml(nama)}</h2>
+                    ${uname ? `<p class="font-bold">${escapeHtml(uname)}</p>` : ''}
+                    <p class="text-sm break-all">${currentUser ? escapeHtml(currentUser.email) : 'Masuk supaya progresmu tersimpan.'}</p>
+                    <p class="text-sm font-extrabold mt-1">⚡ ${appState.xp} XP · 🔥 ${appState.streak} hari</p>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-4">
+                <button onclick="openAccount()" class="btn3d flex-1 bg-white text-ink py-2.5">${currentUser ? 'Akun saya' : 'Masuk / Daftar'}</button>
+                ${currentUser ? '<button onclick="logout().then(() => renderApp())" class="btn3d flex-1 bg-gum text-ink py-2.5">Keluar</button>' : ''}
+            </div>
+        </section>
+        ${analisisLevel()}
+        ${renderStatsView()}`;
+}
+
+renderApp = function () {
+    if (currentTab === 'stats') currentTab = 'profile';
+    if (activeUnit || (currentTab !== 'map' && currentTab !== 'profile')) return renderAppAsli();
+    document.getElementById('app-container').innerHTML = currentTab === 'map' ? renderPeta() : renderProfil();
+    renderNav();
+    lucide.createIcons();
+};
+</script>
 </body>
 </html>
