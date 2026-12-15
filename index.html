@@ -4823,103 +4823,6 @@ function jawabTes(i) {
     </div>`);
 }
 
-// =============== 2. MODE CERITA BERCABANG ===============
-// simpul: [narasi Indonesia, ucapan Inggris, [[pilihan, simpul tujuan], ...]]
-const CERITA_CABANG = [
-    { id: 'kopi', judul: 'Traktiran pertama', simpul: {
-        a: ['Mia mengajakmu ke kafe.', '"Wanna grab coffee after class?"', [["Sure, I'd love to!", 'b'], ["Sorry, I'm busy today.", 'c'], ['Coffee is brown.', 'd']]],
-        b: ['Di kasir, Mia membuka dompet.', '"What would you like? It\'s my treat."', [["That's so kind. An iced latte, please.", 'x'], ['I want all the menu.', 'd']]],
-        c: ['Mia kelihatan agak kecewa.', '"Oh, okay. Maybe another time?"', [['Sure! How about Friday?', 'b'], ['Maybe. Bye.', 'y']]],
-        d: ['Mia mengerutkan dahi, lalu tertawa.', '"Wait, what do you mean?"', [['Sorry! I mean, yes, I\'d like to go.', 'b'], ['I mean nothing.', 'y']]],
-        x: ['AKHIR: Sahabat ngopi', '"Same time next week?"', []],
-        y: ['AKHIR: Ditinggal sendirian', '"Alright... see you around."', []]
-    } },
-    { id: 'kerja', judul: 'Wawancara kerja paruh waktu', simpul: {
-        a: ['Kamu melamar di kafe yang pelanggannya banyak turis.', '"Hi! Tell me about yourself."', [["I'm a student and I enjoy meeting people.", 'b'], ['Yo, what\'s up, boss!', 'c']]],
-        b: ['Manajernya mengangguk.', '"Why do you want to work here?"', [["I'd like to improve my English and gain experience.", 'd'], ['Because I need money. That\'s it.', 'c']]],
-        c: ['Suasananya jadi canggung.', '"Hmm. Could you say that in a more polite way?"', [["I'm sorry. I'm a bit nervous. I really want to learn.", 'd'], ['No, I can\'t.', 'z']]],
-        d: ['Pertanyaan terakhir.', '"Can you work on weekends?"', [['Yes, I can work on Saturdays and Sundays.', 'x'], ['Only Saturday, if that\'s okay.', 'w'], ['Weekend is sleep time.', 'z']]],
-        x: ['AKHIR: Diterima penuh', '"Great! You start on Monday."', []],
-        w: ['AKHIR: Diterima percobaan', '"Okay, let\'s try it for one month."', []],
-        z: ['AKHIR: Belum rezeki', '"Thank you. We\'ll call you."', []]
-    } }
-];
-function daftarCerita() {
-    bukaFitur('Mode cerita', `<p class="text-sm font-bold mb-3">Pilihanmu menentukan akhir ceritanya.</p><div class="space-y-3">${CERITA_CABANG.map((c, i) => {
-        const total = Object.values(c.simpul).filter(s => !s[2].length).length;
-        const dapat = (appState.ceritaAkhir || []).filter(k => k.startsWith(c.id + ':')).length;
-        return `<button onclick="simpulCerita(${i}, 'a')" class="${tombolPilihan}">${c.judul}<span class="block text-xs">Akhir cerita ditemukan: ${dapat}/${total}</span></button>`;
-    }).join('')}</div>`);
-}
-function simpulCerita(i, k) {
-    const c = CERITA_CABANG[i], [narasi, ucapan, pilihan] = c.simpul[k];
-    let hadiah = '';
-    if (!pilihan.length) {
-        const kunci = c.id + ':' + k;
-        if (!(appState.ceritaAkhir || []).includes(kunci)) {
-            appState.ceritaAkhir = [...(appState.ceritaAkhir || []), kunci];
-            appState.xp += 20;
-            saveState();
-            hadiah = '<p class="font-extrabold mb-3">Akhir baru ditemukan: +20 XP</p>';
-        }
-    }
-    bukaFitur(c.judul, `<div class="sticker p-5"><p class="font-bold">${narasi}</p><p class="font-display font-extrabold text-xl mt-3">${ucapan}</p></div>
-        <div class="space-y-3 mt-5">${pilihan.length
-            ? pilihan.map(([teks, tuju]) => ({ teks, tuju })).sort(() => Math.random() - 0.5).map(o => `<button onclick="simpulCerita(${i}, '${o.tuju}')" class="${tombolPilihan}">${o.teks}</button>`).join('')
-            : hadiah + `<button onclick="simpulCerita(${i}, 'a')" class="btn3d w-full bg-lime2 py-3">Coba akhir lain</button><button onclick="daftarCerita()" class="btn3d w-full bg-white py-3 mt-3">Pilih cerita</button>`}</div>`);
-}
-
-// =============== 3. DIKTE KILAT ===============
-const KALIMAT = `I wake up at six every morning.|She works at a small coffee shop.|Can you help me with my homework?|We are going to the beach tomorrow.|I forgot to bring my charger.|The bus was late again today.|Would you like something to drink?|He has lived here for two years.|I usually study at night.|Where did you buy those shoes?|It is raining very hard outside.|My brother can cook fried rice.|Please send me the file tonight.|I have never been to Japan.|They were watching a movie at home.|How much does this jacket cost?|Let us meet in front of the library.|I am looking for the train station.|She told me a funny story.|You should drink more water.|We finished the project on time.|Do you have any plans this weekend?|The weather is nice today.|I need to save more money.|Could you speak a little slower?|My phone battery is almost empty.|I enjoy listening to podcasts.|What time does the class start?|He is taller than his father.|If I have time, I will call you.|The food here is really delicious.|I left my wallet in the car.|Are you free on Sunday morning?|She is learning to drive.|Thank you for waiting for me.`.split('|');
-const JATAH_DIKTE = 5;
-let dikte = null;
-function progresDikte() {
-    if (appState.dikte?.date !== todayStr()) appState.dikte = { date: todayStr(), n: 0 };
-    return appState.dikte;
-}
-function mulaiDikte() {
-    const p = progresDikte();
-    if (p.n >= JATAH_DIKTE) return bukaFitur('Dikte kilat', '<div class="sticker p-6 text-center font-bold">5 kalimat hari ini sudah selesai. Besok ada lagi!</div>');
-    const hari = Math.floor(new Date(todayStr()).getTime() / 86400000);
-    dikte = KALIMAT[(hari * JATAH_DIKTE + p.n) % KALIMAT.length];
-    bukaFitur('Dikte kilat', `<p class="text-sm font-bold">Kalimat ${p.n + 1} dari ${JATAH_DIKTE}. Dengarkan, lalu ketik.</p>
-        <div class="flex gap-3 my-4">
-            <button onclick="speakText(dikte, 1)" class="btn3d flex-1 bg-lime2 py-3">🔊 Putar</button>
-            <button onclick="speakText(dikte, 0.65)" class="btn3d flex-1 bg-white py-3">🔊 Pelan</button>
-        </div>
-        <form onsubmit="periksaDikte(event)"><input id="ketik-dikte" class="field" autocomplete="off" spellcheck="false" aria-label="Ketik yang kamu dengar" placeholder="Ketik di sini">
-        <button class="btn3d w-full bg-amber-300 py-3 mt-3">Periksa</button></form><div id="hasil-dikte" class="mt-4" aria-live="polite"></div>`);
-}
-function periksaDikte(e) {
-    e.preventDefault();
-    const ketik = document.getElementById('ketik-dikte').value;
-    if (!ketik.trim()) return;
-    const asli = rapikan(dikte).split(' '), jawab = rapikan(ketik).split(' ');
-    // cocokkan urutan kata (kata yang terlewat tidak membuat sisanya ikut salah)
-    const t = Array.from({ length: asli.length + 1 }, () => Array(jawab.length + 1).fill(0));
-    for (let i = asli.length - 1; i >= 0; i--) for (let j = jawab.length - 1; j >= 0; j--)
-        t[i][j] = asli[i] === jawab[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
-    const kena = new Set();
-    for (let i = 0, j = 0; i < asli.length && j < jawab.length;) {
-        if (asli[i] === jawab[j]) { kena.add(i); i++; j++; }
-        else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
-    }
-    const sempurna = kena.size === asli.length && jawab.length === asli.length;
-    const xp = sempurna ? 5 : kena.size >= asli.length / 2 ? 2 : 0;
-    progresDikte().n++;
-    appState.xp += xp;
-    appState.pillarScores.listening += xp;
-    saveState();
-    playTone(sempurna ? 'success' : 'error');
-    e.target.querySelector('button').disabled = true;
-    document.getElementById('ketik-dikte').disabled = true;
-    document.getElementById('hasil-dikte').innerHTML = `<div class="sticker p-4">
-        <p class="font-extrabold">${sempurna ? 'Sempurna!' : `${kena.size} dari ${asli.length} kata benar`} +${xp} XP</p>
-        <p class="mt-2 flex flex-wrap gap-1">${asli.map((k, i) => `<span class="px-2 rounded-lg border-2 border-ink font-bold ${kena.has(i) ? 'bg-lime2' : 'bg-gum'}">${k}</span>`).join('')}</p>
-        <p class="text-sm mt-2">Kalimat aslinya: <b>${dikte}</b></p></div>
-        <button onclick="mulaiDikte()" class="btn3d w-full bg-lime2 py-3 mt-4">Lanjut</button>`;
-}
-
 // =============== 4. DANDANI MASKOT (pakai koin) ===============
 // Koin = XP dikurangi harga barang yang sudah dibeli. XP dan level tidak berkurang.
 const BARANG = {
@@ -5031,16 +4934,7 @@ renderRoadmapView = () => {
     const dipakai = hitungStreak(appState.history).terpakai.has(awalMinggu(new Date()));
     const kartu = `
         <div class="grid sm:grid-cols-3 gap-6 mt-6">
-            <section class="sticker p-5"><h3 class="text-lg font-extrabold">🎯 ${appState.tesAwal ? appState.tesAwal.level : 'Tes level awal'}</h3>
-                <p class="text-sm mt-1 mb-3">${appState.tesAwal ? `Hasil tesmu: ${appState.tesAwal.skor}/10.` : '10 soal supaya mulai dari level yang pas.'}</p>
-                <button onclick="mulaiTes()" class="btn3d w-full bg-lime2 py-2.5">${appState.tesAwal ? 'Tes ulang' : 'Mulai tes'}</button></section>
-            <section class="sticker p-5"><h3 class="text-lg font-extrabold">🔊 Dikte kilat</h3>
-                <p class="text-sm mt-1 mb-3">${progresDikte().n}/${JATAH_DIKTE} kalimat hari ini.</p>
-                <button onclick="mulaiDikte()" class="btn3d w-full bg-sky2 py-2.5">Dengar dan ketik</button></section>
-            <section class="sticker p-5"><h3 class="text-lg font-extrabold">📚 Mode cerita</h3>
-                <p class="text-sm mt-1 mb-3">Pilihanmu menentukan akhirnya.</p>
-                <button onclick="daftarCerita()" class="btn3d w-full bg-gum py-2.5">Pilih cerita</button></section>
-        </div>
+                   </div>
         <p class="sticker p-4 mt-6 text-sm font-bold">🔥 Tiket libur minggu ini: ${dipakai ? 'sudah terpakai, jangan bolong lagi ya.' : 'masih ada. Absen sehari, streak tetap aman.'}</p>`;
     const asal = berandaDasar();
     const i = asal.indexOf('<footer');
