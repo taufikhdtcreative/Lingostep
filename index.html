@@ -5123,5 +5123,192 @@ unduhKartu = async function () {
     });
 };
 </script>
+    <script>
+// ===== Tambahan: kartu pencapaian keren + kalimat Gen Z =====
+function kalimatKartu() {
+    const s = appState.streak, xp = appState.xp, lulus = appState.completedUnits.length;
+    const pilihan =
+        lulus >= getAllUnits().length ? ['TAMAT 90 hari?! Fix ini final boss-nya', 'No debat, si paling lulus semua level', 'Ijazah belum ada, skill udah ada']
+        : s >= 30 ? ['Sebulan nggak bolong, king behaviour banget', 'Ini bukan streak lagi, ini gaya hidup', 'Konsisten parah, mantan aja kalah']
+        : s >= 7 ? ['Oke juga si king ini latihannya', 'Seminggu full? Slay, no cap', 'Rajinnya nggak ngotak, respect']
+        : lulus >= 1 ? ['Naik level nih, bukan kaleng-kaleng', 'Satu minggu materi: sikat habis', 'Glow up bahasa Inggrisnya mulai keliatan']
+        : xp >= 1000 ? ['Sultan XP lewat, minggir dulu', 'XP-nya tumpah-tumpah, orang kaya baru']
+        : s >= 3 ? ['Mulai nagih ya? Gas terus bestie', 'Tiga hari beruntun, lowkey keren', 'Api streak-nya udah nyala, jangan disiram']
+        : xp > 0 ? ['Baru pemanasan, tapi vibes-nya udah ada', 'Langkah pertama: checked. Lanjut!', 'Pelan-pelan asal nggak ghosting']
+        : ['Belum ada XP, tapi niatnya udah 100', 'Loading... calon jago Inggris'];
+    return pilihan[Math.floor(Math.random() * pilihan.length)];
+}
+
+// Tingkatan karakter: 0 baru mulai ... 5 tamat
+function tingkatKartu() {
+    const st = appState.streak, xp = appState.xp, lulus = appState.completedUnits.length;
+    return lulus >= getAllUnits().length ? 5 : st >= 30 ? 4 : (st >= 7 || lulus >= 1 || xp >= 1000) ? 3 : st >= 3 ? 2 : xp > 0 ? 1 : 0;
+}
+const WARNA_KARTU = [
+    ['#2B2D55', '#4A5490', '#8FA3D9'], ['#1F2F6B', '#3F6FE0', '#45C4FF'], ['#3A1066', '#8A3DF0', '#FF7A59'],
+    ['#22104F', '#6D3DF5', '#FF5CA8'], ['#3B0A4F', '#B02DE0', '#FFB020'], ['#1B1040', '#5A22C8', '#FFD23F']
+];
+
+// Karakter seluruh badan untuk kartu (beda tiap tingkatan)
+function karakterKartu() {
+    const t = tingkatKartu();
+    const pakai = appState.outfit?.pakai;
+    const garis = 'stroke="#1C1038" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+    const badan = t === 5 ? '#FFD23F' : t === 0 ? '#D3E3A8' : '#C8F53C';
+    const tangan = badan;
+    const bukaKacamata = t >= 3 && pakai !== 'kacamata';
+    const kacamata = bukaKacamata ? `
+        <path d="M28 43h29v10q-3 9-14.500 9T28 53zM65 43h29v10q-3 9-14.500 9T65 53z" fill="#1C1038"/><path d="M26 44h70" ${garis} fill="none"/>
+        <path d="M33 48l9-2M70 48l9-2" stroke="#45C4FF" stroke-width="3" stroke-linecap="round"/>` : '';
+    const matanya = t === 0
+        ? `<path d="M34 53q10 8 20 0M68 53q10 8 20 0" ${garis} fill="none"/>`
+        : bukaKacamata ? '' : `<circle cx="44" cy="52" r="10" fill="#fff" ${garis}/><circle cx="78" cy="52" r="10" fill="#fff" ${garis}/><circle cx="46" cy="53" r="4.500" fill="#1C1038"/><circle cx="76" cy="53" r="4.500" fill="#1C1038"/>`;
+    const mulut = t === 0
+        ? `<path d="M52 80q9 5 18 0" ${garis} fill="none"/>`
+        : t === 1
+        ? `<path d="M46 74q15 17 30 0" ${garis} fill="none"/>`
+        : `<path d="M43 72q18 30 36 0z" fill="#1C1038" ${garis}/><path d="M52 83q9-7 18 0-9 8-18 0z" fill="#FF5CA8"/><path d="M47 74h28" stroke="#fff" stroke-width="4"/>`;
+    const jubah = t >= 4 ? `<path d="M30 100Q-14 120-22 158Q40 140 61 148Q82 140 144 158Q136 120 92 100z" fill="${t === 5 ? '#FF2E63' : '#FF5CA8'}" ${garis}/>` : '';
+    const lengan = (r) => `<path d="${r}" fill="none" stroke="#1C1038" stroke-width="10" stroke-linecap="round"/>`;
+    const kiri = t === 0
+        ? lengan('M17 84Q4 100 8 120') + `<circle cx="8" cy="122" r="8" fill="${tangan}" ${garis}/>`
+        : lengan('M17 82Q-6 92-8 111') + `<circle cx="-8" cy="113" r="8" fill="${tangan}" ${garis}/>`;
+    let kanan;
+    if (t === 0) kanan = lengan('M105 84Q118 100 114 120') + `<circle cx="114" cy="122" r="8" fill="${tangan}" ${garis}/>`;
+    else if (t <= 2) kanan = lengan('M105 80Q128 72 130 48') + `<circle cx="130" cy="42" r="12" fill="${tangan}" ${garis}/><path d="M124 36l-3-7M130 34v-8M136 36l3-7" stroke="#1C1038" stroke-width="3.500" stroke-linecap="round"/>`;
+    else if (t < 5) kanan = lengan('M105 80Q128 72 130 48') + `<path d="M125 39l-8-24M134 39l7-24" stroke="#1C1038" stroke-width="12" stroke-linecap="round"/><path d="M125 39l-8-24M134 39l7-24" stroke="${tangan}" stroke-width="6" stroke-linecap="round"/><circle cx="130" cy="43" r="11" fill="${tangan}" ${garis}/>`;
+    else kanan = lengan('M105 80Q128 72 128 44') + `<circle cx="128" cy="44" r="9" fill="${tangan}" ${garis}/>
+        <path d="M114 -2h28v20q0 12-14 12t-14-12z" fill="#FFD23F" ${garis}/><path d="M114 4q-12 0-10 12t14 8M142 4q12 0 10 12t-14 8" fill="none" ${garis}/><path d="M122 30h12v8h-12z" fill="#FFD23F" ${garis}/><path d="M118 38h20v6h-20z" fill="#FF2E63" ${garis}/><path d="M128 6l2.500 6 6 .5-4.500 4 1.500 6-5.500-3.500-5.500 3.500 1.500-6-4.500-4 6-.5z" fill="#fff"/>`;
+    const antena = t >= 4
+        ? `<path d="M61 18V4" ${garis}/><path d="M61 -16q-14 12-8 22t8 4q14-4 8-14q-2 4-5 4q3-8-3-16z" fill="#FF7A59" ${garis}/><path d="M61 -4q-5 5-2 9t2 2q6-2 2-8z" fill="#FFD23F"/>`
+        : `<path d="M61 18V4" ${garis}/><circle cx="61" cy="3" r="7" fill="${t === 0 ? '#9AA3C7' : '#FF5CA8'}" ${garis}/>`;
+    const mahkota = t === 5 ? `<path d="M34 24l8-24 10 14 9-20 9 20 10-14 8 24z" fill="#FFD23F" ${garis}/><circle cx="42" cy="2" r="3.500" fill="#FF2E63"/><circle cx="61" cy="-16" r="3.500" fill="#45C4FF"/><circle cx="80" cy="2" r="3.500" fill="#FF2E63"/>` : '';
+    const kalung = t >= 2 ? `<path d="M30 95q31 27 62 0" fill="none" stroke="#FBBF24" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/><circle cx="61" cy="111" r="9" fill="#FBBF24" ${garis}/><path d="M63 104l-6 8h4l-2 7 7-9h-4z" fill="#1C1038"/>` : '';
+    const ikat = t === 2 ? `<path d="M14 40Q61 20 108 40" fill="none" stroke="#FF5CA8" stroke-width="9" stroke-linecap="round"/><path d="M14 40Q61 20 108 40" fill="none" stroke="#1C1038" stroke-width="2" stroke-dasharray="4 8"/>` : '';
+    const tidur = t === 0 ? `<text x="104" y="14" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="26" fill="#fff">Z</text><text x="120" y="-6" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#fff">z</text><text x="132" y="-20" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="12" fill="#fff">z</text>` : '';
+    const aura = t >= 4 ? `<g fill="${t === 5 ? '#FFD23F' : '#fff'}"><path d="M-24 60l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM146 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>` : '';
+    const sepatu = t === 5 ? '#FFD23F' : t === 0 ? '#9AA3C7' : '#FF5CA8';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -28 190 190" width="900" height="900">
+        ${aura}
+        <ellipse cx="61" cy="154" rx="54" ry="6" fill="#1C1038" opacity=".35"/>
+        ${jubah}
+        <path d="M43 112v27M79 112v27" stroke="#1C1038" stroke-width="10" stroke-linecap="round"/>
+        <path d="M27 152q-2-17 17-15l8 6q4 9-4 9zM95 152q2-17-17-15l-8 6q-4 9 4 9z" fill="${sepatu}" ${garis}/>
+        <path d="M31 147h18M73 147h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        ${kiri}
+        ${antena}
+        <path d="M61 16c32 0 50 23 50 55 0 30-21 45-50 45S11 101 11 71c0-32 18-55 50-55z" fill="${badan}" ${garis}/>
+        <path d="M22 54q6-22 25-29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <circle cx="27" cy="73" r="7" fill="#FF5CA8" opacity=".5"/><circle cx="95" cy="73" r="7" fill="#FF5CA8" opacity=".5"/>
+        ${ikat}${matanya}${kacamata}${mulut}${kalung}
+        ${kanan}
+        ${mahkota}${tidur}
+        ${BARANG[pakai]?.svg || ''}
+    </svg>`;
+}
+
+unduhKartu = async function () {
+    await document.fonts.ready;
+    const k = document.createElement('canvas');
+    k.width = 1080; k.height = 1920;
+    const g = k.getContext('2d');
+    const TINTA = '#1C1038';
+
+    // --- Latar ---
+    const wk = WARNA_KARTU[tingkatKartu()];
+    const langit = g.createLinearGradient(0, 0, 1080, 1920);
+    langit.addColorStop(0, wk[0]); langit.addColorStop(0.45, wk[1]); langit.addColorStop(1, wk[2]);
+    g.fillStyle = langit; g.fillRect(0, 0, 1080, 1920);
+    g.fillStyle = 'rgba(255,255,255,.08)';           // sinar di belakang karakter
+    for (let i = 0; i < 18; i++) {
+        const a = i * Math.PI / 9;
+        g.beginPath(); g.moveTo(540, 650); g.arc(540, 650, 1500, a, a + Math.PI / 18); g.fill();
+    }
+    const cahaya = g.createRadialGradient(540, 650, 60, 540, 650, 480);
+    cahaya.addColorStop(0, 'rgba(200,245,60,.55)'); cahaya.addColorStop(1, 'rgba(200,245,60,0)');
+    g.fillStyle = cahaya; g.fillRect(0, 150, 1080, 1000);
+    g.fillStyle = 'rgba(255,255,255,.16)';           // titik-titik pojok
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 9; y++) {
+        const r = Math.max(0, 9 - (x + y) * 0.8);
+        g.beginPath(); g.arc(40 + x * 38, 1880 - y * 38, r, 0, 7); g.arc(1040 - x * 38, 40 + y * 38, r, 0, 7); g.fill();
+    }
+    const bintang = (x, y, r, warna) => {
+        g.beginPath(); g.moveTo(x, y - r);
+        [[r, 0], [0, r], [-r, 0], [0, -r]].forEach(([dx, dy]) => g.quadraticCurveTo(x, y, x + dx, y + dy));
+        g.fillStyle = warna; g.fill();
+    };
+    [[110, 420, 48, '#C8F53C'], [965, 380, 34, '#45C4FF'], [130, 830, 30, '#FBBF24'], [950, 880, 52, '#fff'], [250, 260, 20, '#fff'], [850, 230, 26, '#FF5CA8'], [80, 1150, 24, '#fff'], [1010, 1200, 30, '#C8F53C']].forEach(b => bintang(...b));
+    const warnaWarni = ['#C8F53C', '#45C4FF', '#FBBF24', '#FF5CA8', '#fff'];
+    for (let i = 0; i < 40; i++) {                   // konfeti di pinggir
+        g.save();
+        g.translate(i % 2 ? 30 + Math.random() * 190 : 860 + Math.random() * 190, 200 + Math.random() * 850);
+        g.rotate(Math.random() * 6);
+        g.fillStyle = warnaWarni[i % 5]; g.fillRect(-7, -15, 14, 30);
+        g.restore();
+    }
+
+    // --- Alat bantu ---
+    g.textAlign = 'center';
+    const huruf = (n) => { g.font = `800 ${n}px "Bricolage Grotesque", sans-serif`; };
+    const stiker = (cx, cy, w, h, warna, miring, isi) => {
+        g.save(); g.translate(cx, cy); g.rotate(miring * Math.PI / 180);
+        g.fillStyle = TINTA; g.beginPath(); g.roundRect(-w / 2 + 14, -h / 2 + 16, w, h, 38); g.fill();
+        g.fillStyle = warna; g.strokeStyle = TINTA; g.lineWidth = 9;
+        g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 38); g.fill(); g.stroke();
+        isi(); g.restore();
+    };
+    const teks = (t, y, n, warna, lebar) => { g.fillStyle = warna; huruf(n); g.fillText(t, 0, y, lebar); };
+
+    // --- Kepala kartu ---
+    stiker(540, 130, 520, 120, '#C8F53C', -3, () => teks('LingoStep', 24, 70, TINTA, 460));
+    g.save(); g.translate(540, 0); teks(currentUser ? displayName() : 'Pejuang Inggris', 285, 72, '#fff', 900); g.restore();
+
+    // --- Karakter ---
+    const gambar = new Image();
+    gambar.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(karakterKartu());
+    await gambar.decode();
+    g.drawImage(gambar, 160, 290, 760, 760);
+
+    // --- Kalimat ---
+    huruf(64);
+    const baris = [''];
+    kalimatKartu().split(' ').forEach(kata => {
+        const coba = (baris[baris.length - 1] + ' ' + kata).trim();
+        if (g.measureText(coba).width > 800 && baris[baris.length - 1]) baris.push(kata);
+        else baris[baris.length - 1] = coba;
+    });
+    const akhir = baris.length - 1;                  // jangan sisakan satu kata di baris terakhir
+    if (akhir > 0 && !baris[akhir].includes(' ')) {
+        const sebelum = baris[akhir - 1].split(' ');
+        baris[akhir] = sebelum.pop() + ' ' + baris[akhir];
+        baris[akhir - 1] = sebelum.join(' ');
+    }
+    const tinggi = baris.length * 80 + 70;
+    stiker(540, 1090 + tinggi / 2, 920, tinggi, '#fff', -2, () =>
+        baris.forEach((t, i) => teks(t, -tinggi / 2 + 92 + i * 80, 64, TINTA, 860)));
+
+    // --- Angka pencapaian ---
+    [[appState.streak, 'hari streak', '#FBBF24', -4], [appState.xp, 'XP', '#C8F53C', 3], [`${appState.completedUnits.length}/${getAllUnits().length}`, 'minggu lulus', '#45C4FF', -3]]
+        .forEach(([angka, label, warna, miring], i) => stiker(214 + i * 326, 1490, 286, 250, warna, miring, () => {
+            teks(String(angka), 20, 100, TINTA, 250);
+            teks(label, 82, 38, TINTA, 250);
+        }));
+
+    // --- Pita bawah ---
+    g.save(); g.translate(540, 1745); g.rotate(-4 * Math.PI / 180);
+    g.fillStyle = TINTA; g.fillRect(-620, -55, 1240, 110);
+    teks('Belajar Inggris tiap hari, yuk!', 17, 50, '#C8F53C', 1000);
+    g.restore();
+
+    k.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pencapaian-lingostep.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Kartu tersimpan. Tinggal upload ke story!', 'success');
+    });
+};
+</script>
 </body>
 </html>
