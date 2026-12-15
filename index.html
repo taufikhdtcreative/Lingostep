@@ -4756,5 +4756,329 @@ renderApp();
     sisir(document.body);
 })();
 </script>
+    <script>
+// ===== Tambahan: tes level, mode cerita, dikte, dandani maskot, tiket libur, kartu pencapaian, mode gelap =====
+
+// --- Jendela layar penuh untuk fitur ---
+function bukaFitur(judul, isi) {
+    let layar = document.getElementById('layar-fitur');
+    if (!layar) {
+        layar = document.createElement('div');
+        layar.id = 'layar-fitur';
+        layar.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:rgba(28,16,56,.6)';
+        document.body.appendChild(layar);
+        document.body.style.overflow = 'hidden';
+    }
+    layar.innerHTML = `<div class="layar-isi w-full max-w-md h-full flex flex-col" style="background:#F3F0FF">
+        <div class="flex items-center gap-3 p-3 text-white" style="background:#6D3DF5">
+            <button onclick="tutupFitur()" class="text-2xl px-2 cursor-pointer" aria-label="Tutup">←</button><b class="text-lg">${judul}</b>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4">${isi}</div></div>`;
+}
+function tutupFitur() {
+    window.speechSynthesis?.cancel();
+    document.getElementById('layar-fitur')?.remove();
+    document.body.style.overflow = '';
+    renderApp();
+}
+const tombolPilihan = 'w-full text-left px-4 py-3 rounded-2xl border-2 border-ink bg-white font-bold cursor-pointer';
+
+// =============== 1. TES LEVEL AWAL ===============
+const SOAL_TES = [
+    ['I ___ a student.', ['am', 'is', 'are'], 0],
+    ['She ___ to campus every day.', ['go', 'goes', 'going'], 1],
+    ['___ you like coffee?', ['Are', 'Does', 'Do'], 2],
+    ['There ___ two books on the table.', ['is', 'are', 'am'], 1],
+    ['Yesterday I ___ a movie.', ['watch', 'watched', 'watching'], 1],
+    ['We are ___ visit Bali next month.', ['going to', 'will', 'go to'], 0],
+    ['This bag is ___ than that one.', ['cheap', 'more cheap', 'cheaper'], 2],
+    ['I have ___ here since 2022.', ['live', 'lived', 'living'], 1],
+    ['If it rains, I ___ stay home.', ['will', 'would have', 'did'], 0],
+    ['She asked me where I ___.', ['live', 'lived', 'am living'], 1]
+];
+let tes = null;
+function mulaiTes() { tes = { n: 0, benar: 0 }; soalTes(); }
+function soalTes() {
+    const s = SOAL_TES[tes.n];
+    bukaFitur('Tes level awal', `<p class="text-sm font-bold">Soal ${tes.n + 1} dari ${SOAL_TES.length}</p>
+        <p class="font-display font-extrabold text-2xl my-4">${s[0]}</p>
+        <div class="space-y-3">${s[1].map((o, i) => `<button onclick="jawabTes(${i})" class="${tombolPilihan}">${o}</button>`).join('')}</div>`);
+}
+function jawabTes(i) {
+    if (i === SOAL_TES[tes.n][2]) tes.benar++;
+    tes.n++;
+    if (tes.n < SOAL_TES.length) return soalTes();
+    const mingguMulai = tes.benar >= 9 ? 8 : tes.benar >= 6 ? 4 : 1;
+    const level = { 1: 'A1 Pemula', 4: 'A2 Dasar', 8: 'B1 Menengah' }[mingguMulai];
+    appState.tesAwal = { level, skor: tes.benar, minggu: mingguMulai, waktu: Date.now() };
+    const semua = getAllUnits();
+    appState.unlockedUnits = [...new Set([...appState.unlockedUnits, ...semua.slice(0, mingguMulai).map(u => u.id)])];
+    saveState();
+    confetti();
+    bukaFitur('Hasil tes', `<div class="sticker p-6 text-center">
+        <p class="font-bold">Benar ${tes.benar} dari ${SOAL_TES.length}</p>
+        <p class="font-display font-extrabold text-3xl my-3">${level}</p>
+        <p class="text-sm">Disarankan mulai dari Minggu ${mingguMulai}. Materi sebelumnya tetap bisa kamu buka. Ini perkiraan singkat, bukan tes resmi.</p>
+        <button onclick="tutupFitur(); startUnit('${semua[mingguMulai - 1].id}')" class="btn3d w-full bg-lime2 py-3 mt-5">Mulai Minggu ${mingguMulai}</button>
+    </div>`);
+}
+
+// =============== 2. MODE CERITA BERCABANG ===============
+// simpul: [narasi Indonesia, ucapan Inggris, [[pilihan, simpul tujuan], ...]]
+const CERITA_CABANG = [
+    { id: 'kopi', judul: 'Traktiran pertama', simpul: {
+        a: ['Mia mengajakmu ke kafe.', '"Wanna grab coffee after class?"', [["Sure, I'd love to!", 'b'], ["Sorry, I'm busy today.", 'c'], ['Coffee is brown.', 'd']]],
+        b: ['Di kasir, Mia membuka dompet.', '"What would you like? It\'s my treat."', [["That's so kind. An iced latte, please.", 'x'], ['I want all the menu.', 'd']]],
+        c: ['Mia kelihatan agak kecewa.', '"Oh, okay. Maybe another time?"', [['Sure! How about Friday?', 'b'], ['Maybe. Bye.', 'y']]],
+        d: ['Mia mengerutkan dahi, lalu tertawa.', '"Wait, what do you mean?"', [['Sorry! I mean, yes, I\'d like to go.', 'b'], ['I mean nothing.', 'y']]],
+        x: ['AKHIR: Sahabat ngopi', '"Same time next week?"', []],
+        y: ['AKHIR: Ditinggal sendirian', '"Alright... see you around."', []]
+    } },
+    { id: 'kerja', judul: 'Wawancara kerja paruh waktu', simpul: {
+        a: ['Kamu melamar di kafe yang pelanggannya banyak turis.', '"Hi! Tell me about yourself."', [["I'm a student and I enjoy meeting people.", 'b'], ['Yo, what\'s up, boss!', 'c']]],
+        b: ['Manajernya mengangguk.', '"Why do you want to work here?"', [["I'd like to improve my English and gain experience.", 'd'], ['Because I need money. That\'s it.', 'c']]],
+        c: ['Suasananya jadi canggung.', '"Hmm. Could you say that in a more polite way?"', [["I'm sorry. I'm a bit nervous. I really want to learn.", 'd'], ['No, I can\'t.', 'z']]],
+        d: ['Pertanyaan terakhir.', '"Can you work on weekends?"', [['Yes, I can work on Saturdays and Sundays.', 'x'], ['Only Saturday, if that\'s okay.', 'w'], ['Weekend is sleep time.', 'z']]],
+        x: ['AKHIR: Diterima penuh', '"Great! You start on Monday."', []],
+        w: ['AKHIR: Diterima percobaan', '"Okay, let\'s try it for one month."', []],
+        z: ['AKHIR: Belum rezeki', '"Thank you. We\'ll call you."', []]
+    } }
+];
+function daftarCerita() {
+    bukaFitur('Mode cerita', `<p class="text-sm font-bold mb-3">Pilihanmu menentukan akhir ceritanya.</p><div class="space-y-3">${CERITA_CABANG.map((c, i) => {
+        const total = Object.values(c.simpul).filter(s => !s[2].length).length;
+        const dapat = (appState.ceritaAkhir || []).filter(k => k.startsWith(c.id + ':')).length;
+        return `<button onclick="simpulCerita(${i}, 'a')" class="${tombolPilihan}">${c.judul}<span class="block text-xs">Akhir cerita ditemukan: ${dapat}/${total}</span></button>`;
+    }).join('')}</div>`);
+}
+function simpulCerita(i, k) {
+    const c = CERITA_CABANG[i], [narasi, ucapan, pilihan] = c.simpul[k];
+    let hadiah = '';
+    if (!pilihan.length) {
+        const kunci = c.id + ':' + k;
+        if (!(appState.ceritaAkhir || []).includes(kunci)) {
+            appState.ceritaAkhir = [...(appState.ceritaAkhir || []), kunci];
+            appState.xp += 20;
+            saveState();
+            hadiah = '<p class="font-extrabold mb-3">Akhir baru ditemukan: +20 XP</p>';
+        }
+    }
+    bukaFitur(c.judul, `<div class="sticker p-5"><p class="font-bold">${narasi}</p><p class="font-display font-extrabold text-xl mt-3">${ucapan}</p></div>
+        <div class="space-y-3 mt-5">${pilihan.length
+            ? pilihan.map(([teks, tuju]) => ({ teks, tuju })).sort(() => Math.random() - 0.5).map(o => `<button onclick="simpulCerita(${i}, '${o.tuju}')" class="${tombolPilihan}">${o.teks}</button>`).join('')
+            : hadiah + `<button onclick="simpulCerita(${i}, 'a')" class="btn3d w-full bg-lime2 py-3">Coba akhir lain</button><button onclick="daftarCerita()" class="btn3d w-full bg-white py-3 mt-3">Pilih cerita</button>`}</div>`);
+}
+
+// =============== 3. DIKTE KILAT ===============
+const KALIMAT = `I wake up at six every morning.|She works at a small coffee shop.|Can you help me with my homework?|We are going to the beach tomorrow.|I forgot to bring my charger.|The bus was late again today.|Would you like something to drink?|He has lived here for two years.|I usually study at night.|Where did you buy those shoes?|It is raining very hard outside.|My brother can cook fried rice.|Please send me the file tonight.|I have never been to Japan.|They were watching a movie at home.|How much does this jacket cost?|Let us meet in front of the library.|I am looking for the train station.|She told me a funny story.|You should drink more water.|We finished the project on time.|Do you have any plans this weekend?|The weather is nice today.|I need to save more money.|Could you speak a little slower?|My phone battery is almost empty.|I enjoy listening to podcasts.|What time does the class start?|He is taller than his father.|If I have time, I will call you.|The food here is really delicious.|I left my wallet in the car.|Are you free on Sunday morning?|She is learning to drive.|Thank you for waiting for me.`.split('|');
+const JATAH_DIKTE = 5;
+let dikte = null;
+function progresDikte() {
+    if (appState.dikte?.date !== todayStr()) appState.dikte = { date: todayStr(), n: 0 };
+    return appState.dikte;
+}
+function mulaiDikte() {
+    const p = progresDikte();
+    if (p.n >= JATAH_DIKTE) return bukaFitur('Dikte kilat', '<div class="sticker p-6 text-center font-bold">5 kalimat hari ini sudah selesai. Besok ada lagi!</div>');
+    const hari = Math.floor(new Date(todayStr()).getTime() / 86400000);
+    dikte = KALIMAT[(hari * JATAH_DIKTE + p.n) % KALIMAT.length];
+    bukaFitur('Dikte kilat', `<p class="text-sm font-bold">Kalimat ${p.n + 1} dari ${JATAH_DIKTE}. Dengarkan, lalu ketik.</p>
+        <div class="flex gap-3 my-4">
+            <button onclick="speakText(dikte, 1)" class="btn3d flex-1 bg-lime2 py-3">🔊 Putar</button>
+            <button onclick="speakText(dikte, 0.65)" class="btn3d flex-1 bg-white py-3">🔊 Pelan</button>
+        </div>
+        <form onsubmit="periksaDikte(event)"><input id="ketik-dikte" class="field" autocomplete="off" spellcheck="false" aria-label="Ketik yang kamu dengar" placeholder="Ketik di sini">
+        <button class="btn3d w-full bg-amber-300 py-3 mt-3">Periksa</button></form><div id="hasil-dikte" class="mt-4" aria-live="polite"></div>`);
+}
+function periksaDikte(e) {
+    e.preventDefault();
+    const ketik = document.getElementById('ketik-dikte').value;
+    if (!ketik.trim()) return;
+    const asli = rapikan(dikte).split(' '), jawab = rapikan(ketik).split(' ');
+    // cocokkan urutan kata (kata yang terlewat tidak membuat sisanya ikut salah)
+    const t = Array.from({ length: asli.length + 1 }, () => Array(jawab.length + 1).fill(0));
+    for (let i = asli.length - 1; i >= 0; i--) for (let j = jawab.length - 1; j >= 0; j--)
+        t[i][j] = asli[i] === jawab[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    const kena = new Set();
+    for (let i = 0, j = 0; i < asli.length && j < jawab.length;) {
+        if (asli[i] === jawab[j]) { kena.add(i); i++; j++; }
+        else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+    }
+    const sempurna = kena.size === asli.length && jawab.length === asli.length;
+    const xp = sempurna ? 5 : kena.size >= asli.length / 2 ? 2 : 0;
+    progresDikte().n++;
+    appState.xp += xp;
+    appState.pillarScores.listening += xp;
+    saveState();
+    playTone(sempurna ? 'success' : 'error');
+    e.target.querySelector('button').disabled = true;
+    document.getElementById('ketik-dikte').disabled = true;
+    document.getElementById('hasil-dikte').innerHTML = `<div class="sticker p-4">
+        <p class="font-extrabold">${sempurna ? 'Sempurna!' : `${kena.size} dari ${asli.length} kata benar`} +${xp} XP</p>
+        <p class="mt-2 flex flex-wrap gap-1">${asli.map((k, i) => `<span class="px-2 rounded-lg border-2 border-ink font-bold ${kena.has(i) ? 'bg-lime2' : 'bg-gum'}">${k}</span>`).join('')}</p>
+        <p class="text-sm mt-2">Kalimat aslinya: <b>${dikte}</b></p></div>
+        <button onclick="mulaiDikte()" class="btn3d w-full bg-lime2 py-3 mt-4">Lanjut</button>`;
+}
+
+// =============== 4. DANDANI MASKOT (pakai koin) ===============
+// Koin = XP dikurangi harga barang yang sudah dibeli. XP dan level tidak berkurang.
+const BARANG = {
+    topi:    { nama: 'Topi biru', harga: 100, svg: '<path d="M32 30c3-24 55-24 58 0z" fill="#45C4FF" stroke="#1C1038" stroke-width="4"/><path d="M84 28h24q-4 10-24 7z" fill="#6D3DF5" stroke="#1C1038" stroke-width="3"/>' },
+    pita:    { nama: 'Pita pink', harga: 80, svg: '<path d="M80 26l20-12v26zM80 26L62 16v22z" fill="#FF5CA8" stroke="#1C1038" stroke-width="3"/><circle cx="80" cy="26" r="6" fill="#FF5CA8" stroke="#1C1038" stroke-width="3"/>' },
+    kacamata:{ nama: 'Kacamata keren', harga: 150, svg: '<path d="M28 44h29v13q-15 10-29 0zM65 44h29v13q-15 10-29 0z" fill="#1C1038"/><path d="M26 46h70" stroke="#1C1038" stroke-width="4"/>' },
+    headset: { nama: 'Headphone', harga: 250, svg: '<path d="M14 66c-4-70 98-70 94 0" fill="none" stroke="#1C1038" stroke-width="6"/><rect x="5" y="56" width="16" height="30" rx="7" fill="#FF5CA8" stroke="#1C1038" stroke-width="3"/><rect x="101" y="56" width="16" height="30" rx="7" fill="#FF5CA8" stroke="#1C1038" stroke-width="3"/>' },
+    mahkota: { nama: 'Mahkota', harga: 500, svg: '<path d="M38 30l-3-26 14 12 12-16 12 16 14-12-3 26z" fill="#FBBF24" stroke="#1C1038" stroke-width="3" stroke-linejoin="round"/>' }
+};
+const punya = () => appState.outfit?.punya || [];
+const koin = () => Math.max(0, appState.xp - punya().reduce((n, k) => n + (BARANG[k]?.harga || 0), 0));
+const maskotPolos = mascotSvg;
+mascotSvg = (mood) => maskotPolos(mood).replace('</svg>', (BARANG[appState.outfit?.pakai]?.svg || '') + '</svg>');
+
+function pilihBarang(k) {
+    const sudah = punya().includes(k);
+    if (!sudah && koin() < BARANG[k].harga) return showToast(`Koin belum cukup, kurang ${BARANG[k].harga - koin()}.`, 'info');
+    if (!sudah) confetti();
+    appState.outfit = { punya: sudah ? punya() : [...punya(), k], pakai: appState.outfit?.pakai === k ? null : k };
+    saveState();
+    renderApp();
+}
+
+// =============== 5. TIKET LIBUR (1 per minggu) ===============
+const awalMinggu = (d) => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayStr(x); };
+function hitungStreak(history) {
+    const d = new Date(), terpakai = new Set();
+    if (!history[dayStr(d)]) d.setDate(d.getDate() - 1);
+    let n = 0, bolong = false, mingguBolong = [];
+    while (true) {
+        if (history[dayStr(d)]) {
+            n++; bolong = false;
+            mingguBolong.forEach(m => terpakai.add(m)); mingguBolong = [];
+        } else {
+            const m = awalMinggu(d);
+            if (bolong || terpakai.has(m)) break;   // bolong 2 hari berturut atau tiket sudah habis
+            bolong = true; mingguBolong = [m];
+        }
+        d.setDate(d.getDate() - 1);
+    }
+    return { n, terpakai };
+}
+calcStreak = (history) => hitungStreak(history).n;
+
+// =============== 6. KARTU PENCAPAIAN ===============
+async function unduhKartu() {
+    await document.fonts.ready;
+    const k = document.createElement('canvas');
+    k.width = 1080; k.height = 1920;
+    const g = k.getContext('2d');
+    g.fillStyle = '#6D3DF5'; g.fillRect(0, 0, 1080, 1920);
+    g.textAlign = 'center';
+    const tulis = (teks, y, ukuran, warna = '#fff') => { g.fillStyle = warna; g.font = `800 ${ukuran}px "Bricolage Grotesque", sans-serif`; g.fillText(teks, 540, y, 960); };
+    tulis('LingoStep', 180, 80, '#C8F53C');
+    tulis(currentUser ? displayName() : 'Pejuang Inggris', 310, 72);
+    const gambar = new Image();
+    gambar.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascotSvg('party').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" '));
+    await gambar.decode();
+    g.drawImage(gambar, 240, 370, 600, 600);
+    [[`${appState.streak} hari`, 'streak', '#FBBF24'], [`${appState.xp} XP`, 'terkumpul', '#C8F53C'], [`${appState.completedUnits.length}/${getAllUnits().length}`, 'minggu lulus', '#45C4FF']].forEach(([angka, label, warna], i) => {
+        const y = 1050 + i * 230;
+        g.fillStyle = warna; g.strokeStyle = '#1C1038'; g.lineWidth = 10;
+        g.beginPath(); g.roundRect(140, y, 800, 190, 40); g.fill(); g.stroke();
+        tulis(angka, y + 100, 82, '#1C1038');
+        tulis(label, y + 160, 44, '#1C1038');
+    });
+    tulis('Belajar Inggris tiap hari, yuk!', 1830, 48);
+    k.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pencapaian-lingostep.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Kartu tersimpan. Tinggal upload ke story!', 'success');
+    });
+}
+
+// =============== 7. MODE GELAP ===============
+const gaya = document.createElement('style');
+gaya.textContent = `
+html.gelap body { background-color:#130C2B; background-image:radial-gradient(#2E2358 1.2px, transparent 1.2px); color:#F1ECFF; }
+html.gelap header, html.gelap .sticker, html.gelap .bg-white, html.gelap .field { background-color:#221845; color:#F1ECFF; }
+html.gelap .bg-slate-50, html.gelap .bg-slate-100, html.gelap .bg-indigo-50, html.gelap .layar-isi { background-color:#2C2156 !important; color:#F1ECFF; }
+html.gelap #app-container .text-slate-900, html.gelap #app-container .text-slate-800, html.gelap #app-container .text-slate-700,
+html.gelap #app-container .text-slate-600, html.gelap #app-container .text-slate-500 { color:#CFC8EF; }
+html.gelap .text-indigo-700, html.gelap .text-indigo-600 { color:#C3ADFF; }
+html.gelap .bg-lime2, html.gelap .bg-gum, html.gelap .bg-sky2, html.gelap .bg-amber-200, html.gelap .bg-amber-300, html.gelap .bg-amber-100,
+html.gelap .bg-amber-50, html.gelap .bg-emerald-50, html.gelap .bg-emerald-100, html.gelap .bg-rose-50, html.gelap .bg-rose-100 { color:#1C1038; }
+html.gelap .bg-lime2 *, html.gelap .bg-gum *, html.gelap .bg-amber-50 *, html.gelap .bg-amber-100 *, html.gelap .bg-emerald-50 *, html.gelap .bg-rose-50 * { color:#1C1038 !important; }
+html.gelap .\\!bg-lime2, html.gelap .\\!bg-gum { color:#1C1038; }
+html.gelap .\\!bg-lime2 > h3, html.gelap .\\!bg-lime2 > p, html.gelap .\\!bg-gum > h3, html.gelap .\\!bg-gum > p { color:#1C1038 !important; }
+html.gelap #app-container [aria-pressed="true"] { background-color:#C8F53C !important; color:#1C1038 !important; }
+html.gelap #main-tabs .text-slate-600 { color:#CFC8EF; }
+html.gelap .sticker, html.gelap .border-ink:not(.btn3d):not(.node) { border-color:#6E5DB8; }
+html.gelap #isi-chat > div > div { color:#1C1038; }
+html.gelap #layar-chat .text-slate-600, html.gelap #layar-chat .text-slate-500 { color:#CFC8EF; }`;
+document.head.appendChild(gaya);
+const sedangGelap = () => document.documentElement.classList.contains('gelap');
+try { if (localStorage.getItem('lingostep_gelap') === '1') document.documentElement.classList.add('gelap'); } catch (e) {}
+function gantiTema() {
+    const g = document.documentElement.classList.toggle('gelap');
+    try { localStorage.setItem('lingostep_gelap', g ? '1' : '0'); } catch (e) {}
+    renderApp();
+}
+
+// =============== PASANG DI BERANDA & PROFIL ===============
+const berandaDasar = renderRoadmapView;
+renderRoadmapView = () => {
+    const dipakai = hitungStreak(appState.history).terpakai.has(awalMinggu(new Date()));
+    const kartu = `
+        <div class="grid sm:grid-cols-3 gap-6 mt-6">
+            <section class="sticker p-5"><h3 class="text-lg font-extrabold">🎯 ${appState.tesAwal ? appState.tesAwal.level : 'Tes level awal'}</h3>
+                <p class="text-sm mt-1 mb-3">${appState.tesAwal ? `Hasil tesmu: ${appState.tesAwal.skor}/10.` : '10 soal supaya mulai dari level yang pas.'}</p>
+                <button onclick="mulaiTes()" class="btn3d w-full bg-lime2 py-2.5">${appState.tesAwal ? 'Tes ulang' : 'Mulai tes'}</button></section>
+            <section class="sticker p-5"><h3 class="text-lg font-extrabold">🔊 Dikte kilat</h3>
+                <p class="text-sm mt-1 mb-3">${progresDikte().n}/${JATAH_DIKTE} kalimat hari ini.</p>
+                <button onclick="mulaiDikte()" class="btn3d w-full bg-sky2 py-2.5">Dengar dan ketik</button></section>
+            <section class="sticker p-5"><h3 class="text-lg font-extrabold">📚 Mode cerita</h3>
+                <p class="text-sm mt-1 mb-3">Pilihanmu menentukan akhirnya.</p>
+                <button onclick="daftarCerita()" class="btn3d w-full bg-gum py-2.5">Pilih cerita</button></section>
+        </div>
+        <p class="sticker p-4 mt-6 text-sm font-bold">🔥 Tiket libur minggu ini: ${dipakai ? 'sudah terpakai, jangan bolong lagi ya.' : 'masih ada. Absen sehari, streak tetap aman.'}</p>`;
+    const asal = berandaDasar();
+    const i = asal.indexOf('<footer');
+    return i < 0 ? asal + kartu : asal.slice(0, i) + kartu + asal.slice(i);
+};
+
+const profilDasar = renderProfil;
+renderProfil = () => profilDasar() + `
+    <section class="sticker p-5 mt-6">
+        <h3 class="text-lg font-extrabold">Dandani maskot</h3>
+        <p class="text-sm font-bold">Koinmu: ${koin()} (didapat dari XP)</p>
+        <div class="w-32 h-32 mx-auto my-3">${mascotSvg('happy')}</div>
+        <div class="grid grid-cols-2 gap-3">${Object.entries(BARANG).map(([k, b]) => `
+            <button onclick="pilihBarang('${k}')" class="${tombolPilihan} ${appState.outfit?.pakai === k ? '!bg-lime2 !text-ink' : ''}">${b.nama}<span class="block text-xs">${appState.outfit?.pakai === k ? 'Dipakai, klik untuk lepas' : punya().includes(k) ? 'Pakai' : `🔒 ${b.harga} koin`}</span></button>`).join('')}
+        </div>
+    </section>
+    <div class="grid sm:grid-cols-2 gap-4 mt-6">
+        <button onclick="unduhKartu()" class="btn3d bg-amber-300 py-3">Unduh kartu pencapaian</button>
+        <button onclick="gantiTema()" class="btn3d bg-white py-3">${sedangGelap() ? 'Pakai mode terang' : 'Pakai mode gelap'}</button>
+    </div>`;
+
+// Ikut simpan data fitur baru saat sinkron antar perangkat
+const gabungSebelumnya = mergeState;
+mergeState = function (local, remote) {
+    const h = gabungSebelumnya(local, remote);
+    if (!remote || (remote.resetAt || 0) !== (local.resetAt || 0)) return h;
+    const gabung = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+    h.ceritaAkhir = gabung(local.ceritaAkhir, remote.ceritaAkhir);
+    h.outfit = { punya: gabung(local.outfit?.punya, remote.outfit?.punya), pakai: local.outfit ? local.outfit.pakai : remote.outfit?.pakai };
+    h.tesAwal = (remote.tesAwal?.waktu || 0) > (local.tesAwal?.waktu || 0) ? remote.tesAwal : local.tesAwal;
+    const a = local.dikte, b = remote.dikte;
+    h.dikte = !a || (b && (b.date > a.date || (b.date === a.date && b.n > a.n))) ? b : a;
+    return h;
+};
+
+appState.streak = calcStreak(appState.history);
+updateHeaderStats();
+renderApp();
+</script>
 </body>
 </html>
