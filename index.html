@@ -4974,5 +4974,154 @@ appState.streak = calcStreak(appState.history);
 updateHeaderStats();
 renderApp();
 </script>
+    <script>
+// ===== Tambahan: kartu pencapaian keren + kalimat Gen Z =====
+function kalimatKartu() {
+    const s = appState.streak, xp = appState.xp, lulus = appState.completedUnits.length;
+    const pilihan =
+        lulus >= getAllUnits().length ? ['TAMAT 90 hari?! Fix ini final boss-nya', 'No debat, si paling lulus semua level', 'Ijazah belum ada, skill udah ada']
+        : s >= 30 ? ['Sebulan nggak bolong, king behaviour banget', 'Ini bukan streak lagi, ini gaya hidup', 'Konsisten parah, mantan aja kalah']
+        : s >= 7 ? ['Oke juga si king ini latihannya', 'Seminggu full? Slay, no cap', 'Rajinnya nggak ngotak, respect']
+        : lulus >= 1 ? ['Naik level nih, bukan kaleng-kaleng', 'Satu minggu materi: sikat habis', 'Glow up bahasa Inggrisnya mulai keliatan']
+        : xp >= 1000 ? ['Sultan XP lewat, minggir dulu', 'XP-nya tumpah-tumpah, orang kaya baru']
+        : s >= 3 ? ['Mulai nagih ya? Gas terus bestie', 'Tiga hari beruntun, lowkey keren', 'Api streak-nya udah nyala, jangan disiram']
+        : xp > 0 ? ['Baru pemanasan, tapi vibes-nya udah ada', 'Langkah pertama: checked. Lanjut!', 'Pelan-pelan asal nggak ghosting']
+        : ['Belum ada XP, tapi niatnya udah 100', 'Loading... calon jago Inggris'];
+    return pilihan[Math.floor(Math.random() * pilihan.length)];
+}
+
+// Karakter seluruh badan untuk kartu
+function karakterKartu() {
+    const pakai = appState.outfit?.pakai;
+    const garis = 'stroke="#1C1038" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+    const mata = pakai === 'kacamata' ? '' : `
+        <path d="M28 43h29v10q-3 9-14.500 9T28 53zM65 43h29v10q-3 9-14.500 9T65 53z" fill="#1C1038"/><path d="M26 44h70" ${garis} fill="none"/>
+        <path d="M33 48l9-2M70 48l9-2" stroke="#45C4FF" stroke-width="3" stroke-linecap="round"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -28 190 190" width="900" height="900">
+        <ellipse cx="61" cy="154" rx="54" ry="6" fill="#1C1038" opacity=".35"/>
+        <path d="M43 112v27M79 112v27" stroke="#1C1038" stroke-width="10" stroke-linecap="round"/>
+        <path d="M27 152q-2-17 17-15l8 6q4 9-4 9zM95 152q2-17-17-15l-8 6q-4 9 4 9z" fill="#FF5CA8" ${garis}/>
+        <path d="M31 147h18M73 147h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M17 82Q-6 92-8 111" fill="none" stroke="#1C1038" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="-8" cy="113" r="8" fill="#C8F53C" ${garis}/>
+        <path d="M105 80Q128 72 130 48" fill="none" stroke="#1C1038" stroke-width="10" stroke-linecap="round"/>
+        <path d="M125 39l-8-24M134 39l7-24" stroke="#1C1038" stroke-width="12" stroke-linecap="round"/>
+        <path d="M125 39l-8-24M134 39l7-24" stroke="#C8F53C" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="130" cy="43" r="11" fill="#C8F53C" ${garis}/>
+        <path d="M61 18V4" ${garis}/><circle cx="61" cy="3" r="7" fill="#FF5CA8" ${garis}/>
+        <path d="M61 16c32 0 50 23 50 55 0 30-21 45-50 45S11 101 11 71c0-32 18-55 50-55z" fill="#C8F53C" ${garis}/>
+        <path d="M22 54q6-22 25-29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <circle cx="27" cy="73" r="7" fill="#FF5CA8" opacity=".5"/><circle cx="95" cy="73" r="7" fill="#FF5CA8" opacity=".5"/>
+        <circle cx="44" cy="52" r="10" fill="#fff" ${garis}/><circle cx="78" cy="52" r="10" fill="#fff" ${garis}/><circle cx="46" cy="53" r="4.500" fill="#1C1038"/><circle cx="76" cy="53" r="4.500" fill="#1C1038"/>
+        ${mata}
+        <path d="M43 72q18 30 36 0z" fill="#1C1038" ${garis}/><path d="M52 83q9-7 18 0-9 8-18 0z" fill="#FF5CA8"/><path d="M47 74h28" stroke="#fff" stroke-width="4"/>
+        <path d="M30 95q31 27 62 0" fill="none" stroke="#FBBF24" stroke-width="5" stroke-dasharray="1 7" stroke-linecap="round"/>
+        <circle cx="61" cy="111" r="9" fill="#FBBF24" ${garis}/><path d="M63 104l-6 8h4l-2 7 7-9h-4z" fill="#1C1038"/>
+        ${BARANG[pakai]?.svg || ''}
+    </svg>`;
+}
+
+unduhKartu = async function () {
+    await document.fonts.ready;
+    const k = document.createElement('canvas');
+    k.width = 1080; k.height = 1920;
+    const g = k.getContext('2d');
+    const TINTA = '#1C1038';
+
+    // --- Latar ---
+    const langit = g.createLinearGradient(0, 0, 1080, 1920);
+    langit.addColorStop(0, '#22104F'); langit.addColorStop(0.45, '#6D3DF5'); langit.addColorStop(1, '#FF5CA8');
+    g.fillStyle = langit; g.fillRect(0, 0, 1080, 1920);
+    g.fillStyle = 'rgba(255,255,255,.08)';           // sinar di belakang karakter
+    for (let i = 0; i < 18; i++) {
+        const a = i * Math.PI / 9;
+        g.beginPath(); g.moveTo(540, 650); g.arc(540, 650, 1500, a, a + Math.PI / 18); g.fill();
+    }
+    const cahaya = g.createRadialGradient(540, 650, 60, 540, 650, 480);
+    cahaya.addColorStop(0, 'rgba(200,245,60,.55)'); cahaya.addColorStop(1, 'rgba(200,245,60,0)');
+    g.fillStyle = cahaya; g.fillRect(0, 150, 1080, 1000);
+    g.fillStyle = 'rgba(255,255,255,.16)';           // titik-titik pojok
+    for (let x = 0; x < 9; x++) for (let y = 0; y < 9; y++) {
+        const r = Math.max(0, 9 - (x + y) * 0.8);
+        g.beginPath(); g.arc(40 + x * 38, 1880 - y * 38, r, 0, 7); g.arc(1040 - x * 38, 40 + y * 38, r, 0, 7); g.fill();
+    }
+    const bintang = (x, y, r, warna) => {
+        g.beginPath(); g.moveTo(x, y - r);
+        [[r, 0], [0, r], [-r, 0], [0, -r]].forEach(([dx, dy]) => g.quadraticCurveTo(x, y, x + dx, y + dy));
+        g.fillStyle = warna; g.fill();
+    };
+    [[110, 420, 48, '#C8F53C'], [965, 380, 34, '#45C4FF'], [130, 830, 30, '#FBBF24'], [950, 880, 52, '#fff'], [250, 260, 20, '#fff'], [850, 230, 26, '#FF5CA8'], [80, 1150, 24, '#fff'], [1010, 1200, 30, '#C8F53C']].forEach(b => bintang(...b));
+    const warnaWarni = ['#C8F53C', '#45C4FF', '#FBBF24', '#FF5CA8', '#fff'];
+    for (let i = 0; i < 40; i++) {                   // konfeti di pinggir
+        g.save();
+        g.translate(i % 2 ? 30 + Math.random() * 190 : 860 + Math.random() * 190, 200 + Math.random() * 850);
+        g.rotate(Math.random() * 6);
+        g.fillStyle = warnaWarni[i % 5]; g.fillRect(-7, -15, 14, 30);
+        g.restore();
+    }
+
+    // --- Alat bantu ---
+    g.textAlign = 'center';
+    const huruf = (n) => { g.font = `800 ${n}px "Bricolage Grotesque", sans-serif`; };
+    const stiker = (cx, cy, w, h, warna, miring, isi) => {
+        g.save(); g.translate(cx, cy); g.rotate(miring * Math.PI / 180);
+        g.fillStyle = TINTA; g.beginPath(); g.roundRect(-w / 2 + 14, -h / 2 + 16, w, h, 38); g.fill();
+        g.fillStyle = warna; g.strokeStyle = TINTA; g.lineWidth = 9;
+        g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 38); g.fill(); g.stroke();
+        isi(); g.restore();
+    };
+    const teks = (t, y, n, warna, lebar) => { g.fillStyle = warna; huruf(n); g.fillText(t, 0, y, lebar); };
+
+    // --- Kepala kartu ---
+    stiker(540, 130, 520, 120, '#C8F53C', -3, () => teks('LingoStep', 24, 70, TINTA, 460));
+    g.save(); g.translate(540, 0); teks(currentUser ? displayName() : 'Pejuang Inggris', 285, 72, '#fff', 900); g.restore();
+
+    // --- Karakter ---
+    const gambar = new Image();
+    gambar.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(karakterKartu());
+    await gambar.decode();
+    g.drawImage(gambar, 160, 290, 760, 760);
+
+    // --- Kalimat ---
+    huruf(64);
+    const baris = [''];
+    kalimatKartu().split(' ').forEach(kata => {
+        const coba = (baris[baris.length - 1] + ' ' + kata).trim();
+        if (g.measureText(coba).width > 800 && baris[baris.length - 1]) baris.push(kata);
+        else baris[baris.length - 1] = coba;
+    });
+    const akhir = baris.length - 1;                  // jangan sisakan satu kata di baris terakhir
+    if (akhir > 0 && !baris[akhir].includes(' ')) {
+        const sebelum = baris[akhir - 1].split(' ');
+        baris[akhir] = sebelum.pop() + ' ' + baris[akhir];
+        baris[akhir - 1] = sebelum.join(' ');
+    }
+    const tinggi = baris.length * 80 + 70;
+    stiker(540, 1090 + tinggi / 2, 920, tinggi, '#fff', -2, () =>
+        baris.forEach((t, i) => teks(t, -tinggi / 2 + 92 + i * 80, 64, TINTA, 860)));
+
+    // --- Angka pencapaian ---
+    [[appState.streak, 'hari streak', '#FBBF24', -4], [appState.xp, 'XP', '#C8F53C', 3], [`${appState.completedUnits.length}/${getAllUnits().length}`, 'minggu lulus', '#45C4FF', -3]]
+        .forEach(([angka, label, warna, miring], i) => stiker(214 + i * 326, 1490, 286, 250, warna, miring, () => {
+            teks(String(angka), 20, 100, TINTA, 250);
+            teks(label, 82, 38, TINTA, 250);
+        }));
+
+    // --- Pita bawah ---
+    g.save(); g.translate(540, 1745); g.rotate(-4 * Math.PI / 180);
+    g.fillStyle = TINTA; g.fillRect(-620, -55, 1240, 110);
+    teks('Belajar Inggris tiap hari, yuk!', 17, 50, '#C8F53C', 1000);
+    g.restore();
+
+    k.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pencapaian-lingostep.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('Kartu tersimpan. Tinggal upload ke story!', 'success');
+    });
+};
+</script>
 </body>
 </html>
